@@ -54,7 +54,8 @@
       "products": "Products & Variants",
       "inventory": "Quick Inventory",
       "masterData": "Categories, Colors & Sizes",
-      "users": "Users & RBAC"
+      "users": "Users",
+      "roles": "Roles & Permissions"
     },
     "inventory": {
       "title": "Quick Inventory Management",
@@ -81,15 +82,38 @@
       "sortOrder": "Sort Order"
     },
     "users": {
-      "title": "Users & RBAC Permissions",
-      "subtitle": "Manage staff accounts and role-based access control",
-      "createUser": "Add Staff User",
+      "title": "User Management",
+      "subtitle": "View, create, and update user accounts",
+      "userListTitle": "User Directory",
+      "stt": "#",
+      "createUser": "Add User",
+      "editUser": "Edit User",
+      "viewDetail": "Details",
+      "userDetailTitle": "User Details",
+      "backToUsers": "Back to Users",
       "fullName": "Full Name",
       "email": "Email",
       "password": "Password",
+      "newPasswordOptional": "New Password (leave blank to keep current)",
       "role": "Role",
+      "createdAt": "Created At",
+      "updatedAt": "Last Updated",
+      "userPermissions": "Role Permissions",
+      "noPermissions": "This account has no admin permissions.",
+      "permissionCode": "Permission",
+      "module": "Module",
+      "description": "Description",
       "toggleStatus": "Toggle Status",
       "rolesMatrix": "Roles & Permissions Matrix"
+    },
+    "roles": {
+      "title": "Roles & Permissions (RBAC)",
+      "subtitle": "Configure granular permissions for each system role",
+      "tableTitle": "Roles & Permissions Table",
+      "stt": "#",
+      "roleName": "Role",
+      "usersCount": "Users",
+      "permissions": "Permissions"
     },
     "products": {
       "title": "Products & Variant Matrix",

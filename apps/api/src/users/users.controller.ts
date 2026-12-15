@@ -14,6 +14,12 @@ export class UsersController {
     return this.usersService.findAll();
   }
 
+  @Get(':id')
+  @RequirePermissions(PERMISSIONS.USER_READ)
+  findOne(@Param('id') id: string) {
+    return this.usersService.findOne(id);
+  }
+
   @Post()
   @RequirePermissions(PERMISSIONS.USER_MANAGE)
   create(@Body() dto: CreateUserDto) {

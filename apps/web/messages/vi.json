@@ -54,7 +54,8 @@
       "products": "Sản phẩm & Biến thể",
       "inventory": "Tồn kho nhanh",
       "masterData": "Danh mục, Màu & Size",
-      "users": "Nhân viên & RBAC"
+      "users": "Người dùng",
+      "roles": "Vai trò & Quyền hạn"
     },
     "inventory": {
       "title": "Quản lý Tồn kho nhanh",
@@ -81,15 +82,38 @@
       "sortOrder": "Thứ tự"
     },
     "users": {
-      "title": "Nhân viên & Phân quyền RBAC",
-      "subtitle": "Quản lý tài khoản nhân viên và quyền hạn theo vai trò",
-      "createUser": "Thêm nhân viên",
+      "title": "Quản lý Người dùng",
+      "subtitle": "Xem danh sách, tạo mới và cập nhật thông tin tài khoản",
+      "userListTitle": "Danh sách Người dùng",
+      "stt": "STT",
+      "createUser": "Thêm người dùng",
+      "editUser": "Cập nhật người dùng",
+      "viewDetail": "Chi tiết",
+      "userDetailTitle": "Chi tiết Người dùng",
+      "backToUsers": "Quay lại danh sách",
       "fullName": "Họ và tên",
       "email": "Email",
       "password": "Mật khẩu",
+      "newPasswordOptional": "Mật khẩu mới (để trống nếu không đổi)",
       "role": "Vai trò",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Cập nhật lần cuối",
+      "userPermissions": "Quyền hạn theo vai trò",
+      "noPermissions": "Tài khoản này không có quyền quản trị nào.",
+      "permissionCode": "Mã quyền",
+      "module": "Phân hệ",
+      "description": "Mô tả",
       "toggleStatus": "Đổi trạng thái",
       "rolesMatrix": "Ma trận Vai trò & Quyền hạn"
+    },
+    "roles": {
+      "title": "Vai trò & Quyền hạn (RBAC)",
+      "subtitle": "Phân quyền chi tiết cho từng vai trò trong hệ thống",
+      "tableTitle": "Bảng Vai trò & Quyền hạn",
+      "stt": "STT",
+      "roleName": "Vai trò",
+      "usersCount": "Số tài khoản",
+      "permissions": "Quyền hạn"
     },
     "products": {
       "title": "Sản phẩm & Ma trận Biến thể",

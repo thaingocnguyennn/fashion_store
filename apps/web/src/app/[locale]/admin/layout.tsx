@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Boxes,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Package,
@@ -27,10 +28,12 @@ import { cn } from '@/lib/utils';
 
 interface NavItem {
   href: string;
-  labelKey: 'dashboard' | 'products' | 'inventory' | 'masterData' | 'users';
+  labelKey: 'dashboard' | 'products' | 'inventory' | 'masterData' | 'users' | 'roles';
   icon: React.ComponentType<{ className?: string }>;
   requiredPermission?: PermissionCode;
 }
+
+const ADMIN_USER_CACHE_KEY = 'fashion_store_admin_user';
 
 const NAV_ITEMS: NavItem[] = [
   { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard },
@@ -58,6 +61,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: ShieldCheck,
     requiredPermission: PERMISSIONS.USER_READ,
   },
+  {
+    href: '/admin/roles',
+    labelKey: 'roles',
+    icon: KeyRound,
+    requiredPermission: PERMISSIONS.ROLE_MANAGE,
+  },
 ];
 
 export default function AdminLayout({
@@ -82,18 +91,36 @@ export default function AdminLayout({
     }
 
     let active = true;
+
+    try {
+      const cached = sessionStorage.getItem(ADMIN_USER_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as AuthUser;
+        if (parsed?.id && parsed.roleCode !== ROLE_CODES.CUSTOMER) {
+          setUser(parsed);
+          setLoading(false);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     apiClient
       .get<{ user: AuthUser }>('/auth/me', locale)
       .then((res) => {
         if (!active) return;
         if (res.user.roleCode === ROLE_CODES.CUSTOMER) {
+          sessionStorage.removeItem(ADMIN_USER_CACHE_KEY);
           router.replace(`/${locale}`);
           return;
         }
+        sessionStorage.setItem(ADMIN_USER_CACHE_KEY, JSON.stringify(res.user));
         setUser(res.user);
       })
       .catch(() => {
-        if (active) router.replace(`/${locale}/admin/login`);
+        if (!active) return;
+        sessionStorage.removeItem(ADMIN_USER_CACHE_KEY);
+        router.replace(`/${locale}/admin/login`);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -105,6 +132,7 @@ export default function AdminLayout({
   }, [isLoginRoute, locale, router]);
 
   const handleLogout = async () => {
+    sessionStorage.removeItem(ADMIN_USER_CACHE_KEY);
     await apiClient.post('/auth/logout', undefined, locale).catch(() => {});
     router.replace(`/${locale}/admin/login`);
   };

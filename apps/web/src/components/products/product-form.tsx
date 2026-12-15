@@ -153,14 +153,12 @@ export function ProductForm({
         setCategories(cats);
         setColors(cols);
         setSizes(szs);
-        if (!categoryId && cats.length > 0) {
-          setCategoryId(cats[0].id);
-        }
+        setCategoryId((prev) => prev || (cats[0]?.id ?? ''));
       })
       .catch((err) => {
         setError(err instanceof ApiError ? err.message : 'Failed to load options');
       });
-  }, [locale, categoryId]);
+  }, [locale]);
 
   const toggleId = (list: string[], id: string, setter: (v: string[]) => void) => {
     setter(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);

@@ -45,6 +45,10 @@ export default function AdminLoginPage() {
         return;
       }
 
+      sessionStorage.setItem(
+        'fashion_store_admin_user',
+        JSON.stringify(res.user),
+      );
       router.push(`/${locale}/admin`);
     } catch (err) {
       if (err instanceof ApiError) {
