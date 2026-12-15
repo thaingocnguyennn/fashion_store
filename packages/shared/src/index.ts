@@ -28,6 +28,7 @@ export const ROLE_CODES = {
   PRODUCT_MANAGER: 'PRODUCT_MANAGER',
   INVENTORY_STAFF: 'INVENTORY_STAFF',
   VIEWER: 'VIEWER',
+  CUSTOMER: 'CUSTOMER',
 } as const;
 
 export type RoleCode = (typeof ROLE_CODES)[keyof typeof ROLE_CODES];

@@ -23,13 +23,30 @@
     "subtitle": "Phase 1: Multi-variant product CRUD, RBAC permissions, and bilingual support.",
     "goToLogin": "Admin Login"
   },
+  "storefront": {
+    "brandName": "FASHION STORE",
+    "collectionBadge": "New Collection 2026",
+    "heroTitle": "Minimalist style, refined fabrics",
+    "heroSubtitle": "Explore modern everyday essentials in a full range of sizes and curated colors."
+  },
   "auth": {
     "loginTitle": "Admin Sign In",
-    "loginSubtitle": "Sign in with your staff account to access the dashboard",
+    "loginSubtitle": "Sign in with your staff account to access the admin portal",
+    "customerLoginTitle": "Customer Sign In",
+    "customerLoginSubtitle": "Sign in to track your orders and manage your account",
+    "registerTitle": "Create Account",
+    "registerSubtitle": "Sign up for a Fashion Store shopping account",
+    "fullName": "Full Name",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign In",
-    "signingIn": "Signing in..."
+    "signingIn": "Signing in...",
+    "signUp": "Sign Up",
+    "signingUp": "Creating account...",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "backToStore": "Back to store",
+    "adminOnlyError": "Customer accounts cannot access the admin portal."
   },
   "admin": {
     "nav": {

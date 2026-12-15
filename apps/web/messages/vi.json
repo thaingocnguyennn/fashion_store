@@ -23,13 +23,30 @@
     "subtitle": "Phase 1: Quản lý sản phẩm đa biến thể, phân quyền RBAC và đa ngôn ngữ.",
     "goToLogin": "Đăng nhập Quản trị"
   },
+  "storefront": {
+    "brandName": "FASHION STORE",
+    "collectionBadge": "Bộ sưu tập mới 2026",
+    "heroTitle": "Phong cách tối giản, chất liệu tinh tế",
+    "heroSubtitle": "Khám phá các thiết kế thời trang hiện đại với đầy đủ kích cỡ và màu sắc phù hợp cho mọi ngày."
+  },
   "auth": {
     "loginTitle": "Đăng nhập Quản trị",
-    "loginSubtitle": "Sử dụng tài khoản nhân viên để truy cập hệ thống",
+    "loginSubtitle": "Sử dụng tài khoản nhân viên để truy cập trang quản trị",
+    "customerLoginTitle": "Đăng nhập Khách hàng",
+    "customerLoginSubtitle": "Đăng nhập để theo dõi đơn hàng và quản lý tài khoản",
+    "registerTitle": "Đăng ký Tài khoản",
+    "registerSubtitle": "Tạo tài khoản mua sắm tại Fashion Store",
+    "fullName": "Họ và tên",
     "email": "Email",
     "password": "Mật khẩu",
     "signIn": "Đăng nhập",
-    "signingIn": "Đang đăng nhập..."
+    "signingIn": "Đang đăng nhập...",
+    "signUp": "Đăng ký",
+    "signingUp": "Đang đăng ký...",
+    "noAccount": "Chưa có tài khoản?",
+    "hasAccount": "Đã có tài khoản?",
+    "backToStore": "Về trang chủ",
+    "adminOnlyError": "Tài khoản khách hàng không có quyền truy cập trang quản trị."
   },
   "admin": {
     "nav": {

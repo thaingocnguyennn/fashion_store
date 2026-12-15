@@ -1,10 +1,16 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import type { PermissionCode } from '@fashion-store/shared';
+import { ROLE_CODES, type PermissionCode } from '@fashion-store/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LoginDto } from './dto/login.dto';
+import type { RegisterDto } from './dto/register.dto';
 import type { AuthUser, JwtPayload } from './types/auth-user.type';
 
 @Injectable()
@@ -52,6 +58,48 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       roleCode: user.role.code,
+    });
+
+    return { user: authUser, ...tokens };
+  }
+
+  async register(dto: RegisterDto) {
+    const email = dto.email.toLowerCase().trim();
+    const existing = await this.prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      throw new ConflictException('Email already exists');
+    }
+
+    const customerRole = await this.prisma.role.findUnique({
+      where: { code: ROLE_CODES.CUSTOMER },
+    });
+    if (!customerRole) {
+      throw new NotFoundException('Customer role is not configured');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const user = await this.prisma.user.create({
+      data: {
+        email,
+        passwordHash,
+        fullName: dto.fullName.trim(),
+        roleId: customerRole.id,
+        isActive: true,
+      },
+    });
+
+    const authUser: AuthUser = {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      roleCode: customerRole.code,
+      permissions: [],
+    };
+
+    const tokens = await this.issueTokens({
+      sub: user.id,
+      email: user.email,
+      roleCode: customerRole.code,
     });
 
     return { user: authUser, ...tokens };

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import type { SupportedLocale } from '@fashion-store/shared';
@@ -17,12 +18,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError, apiClient, type AuthUser } from '@/lib/api';
 
-export default function LoginPage() {
+export default function CustomerLoginPage() {
   const t = useTranslations('auth');
   const locale = useLocale() as SupportedLocale;
   const router = useRouter();
 
-  const [email, setEmail] = useState('admin@fashionstore.local');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -38,7 +39,7 @@ export default function LoginPage() {
         { email, password },
         locale,
       );
-      router.push(`/${locale}/admin`);
+      router.push(`/${locale}`);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -52,14 +53,20 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 p-4">
-      <div className="mb-4 flex w-full max-w-md justify-end">
+      <div className="mb-4 flex w-full max-w-md items-center justify-between">
+        <Link
+          href={`/${locale}`}
+          className="text-sm font-medium text-neutral-600 hover:text-neutral-900"
+        >
+          ← {t('backToStore')}
+        </Link>
         <LanguageSwitcher />
       </div>
 
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>{t('loginTitle')}</CardTitle>
-          <CardDescription>{t('loginSubtitle')}</CardDescription>
+          <CardTitle>{t('customerLoginTitle')}</CardTitle>
+          <CardDescription>{t('customerLoginSubtitle')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -94,6 +101,16 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? t('signingIn') : t('signIn')}
             </Button>
+
+            <p className="text-center text-sm text-neutral-500">
+              {t('noAccount')}{' '}
+              <Link
+                href={`/${locale}/register`}
+                className="font-medium text-neutral-900 underline"
+              >
+                {t('signUp')}
+              </Link>
+            </p>
           </form>
         </CardContent>
       </Card>

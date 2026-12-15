@@ -48,6 +48,12 @@ const ROLE_DEFINITIONS = [
     description: 'Read-only access to products',
     permissions: [PERMISSIONS.PRODUCT_READ],
   },
+  {
+    code: ROLE_CODES.CUSTOMER,
+    name: 'Customer',
+    description: 'Storefront customer account',
+    permissions: [],
+  },
 ];
 
 const SAMPLE_COLORS = [

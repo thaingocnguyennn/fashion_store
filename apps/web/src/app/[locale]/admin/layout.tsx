@@ -73,16 +73,27 @@ export default function AdminLayout({
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const isLoginRoute = pathname === `/${locale}/admin/login`;
 
   useEffect(() => {
+    if (isLoginRoute) {
+      setLoading(false);
+      return;
+    }
+
     let active = true;
     apiClient
       .get<{ user: AuthUser }>('/auth/me', locale)
       .then((res) => {
-        if (active) setUser(res.user);
+        if (!active) return;
+        if (res.user.roleCode === ROLE_CODES.CUSTOMER) {
+          router.replace(`/${locale}`);
+          return;
+        }
+        setUser(res.user);
       })
       .catch(() => {
-        if (active) router.replace(`/${locale}/login`);
+        if (active) router.replace(`/${locale}/admin/login`);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -91,12 +102,16 @@ export default function AdminLayout({
     return () => {
       active = false;
     };
-  }, [locale, router]);
+  }, [isLoginRoute, locale, router]);
 
   const handleLogout = async () => {
     await apiClient.post('/auth/logout', undefined, locale).catch(() => {});
-    router.replace(`/${locale}/login`);
+    router.replace(`/${locale}/admin/login`);
   };
+
+  if (isLoginRoute) {
+    return <>{children}</>;
+  }
 
   if (loading || !user) {
     return (
