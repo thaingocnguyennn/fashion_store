@@ -63,14 +63,20 @@ export class MediaService {
     const objectPath = `products/${fileName}`;
     const uploadUrl = `${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`;
 
+    const headers: Record<string, string> = {
+      apikey: serviceKey,
+      'Content-Type': file.mimetype,
+      'x-upsert': 'true',
+    };
+
+    // Legacy service_role JWT keys require Authorization Bearer; new sb_secret_ keys must NOT be sent as Bearer tokens
+    if (!serviceKey.startsWith('sb_secret_')) {
+      headers.Authorization = `Bearer ${serviceKey}`;
+    }
+
     const res = await fetch(uploadUrl, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceKey}`,
-        apikey: serviceKey,
-        'Content-Type': file.mimetype,
-        'x-upsert': 'true',
-      },
+      headers,
       body: new Uint8Array(file.buffer),
     });
 
