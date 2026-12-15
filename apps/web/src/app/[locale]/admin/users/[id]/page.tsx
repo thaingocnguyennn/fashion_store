@@ -15,6 +15,10 @@ interface UserDetail {
   id: string;
   email: string;
   fullName: string;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  phone?: string | null;
+  dateOfBirth?: string | null;
+  lastLoginAt?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -100,6 +104,48 @@ export default function UserDetailPage() {
               {t('email')}
             </p>
             <p className="mt-1 text-sm text-neutral-800">{user.email}</p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase text-neutral-500">
+              {t('gender')}
+            </p>
+            <p className="mt-1 text-sm text-neutral-800">
+              {user.gender === 'MALE'
+                ? t('genderMale')
+                : user.gender === 'FEMALE'
+                  ? t('genderFemale')
+                  : user.gender === 'OTHER'
+                    ? t('genderOther')
+                    : '—'}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase text-neutral-500">
+              {t('phone')}
+            </p>
+            <p className="mt-1 text-sm text-neutral-800">
+              {user.phone ?? '—'}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase text-neutral-500">
+              {t('dateOfBirth')}
+            </p>
+            <p className="mt-1 text-sm text-neutral-800">
+              {user.dateOfBirth
+                ? new Date(user.dateOfBirth).toLocaleDateString()
+                : '—'}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase text-neutral-500">
+              {t('lastLoginAt')}
+            </p>
+            <p className="mt-1 text-sm text-neutral-800">
+              {user.lastLoginAt
+                ? new Date(user.lastLoginAt).toLocaleString()
+                : '—'}
+            </p>
           </div>
           <div>
             <p className="text-xs font-medium uppercase text-neutral-500">

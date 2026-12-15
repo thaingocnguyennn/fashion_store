@@ -23,6 +23,10 @@ interface StaffUser {
   id: string;
   email: string;
   fullName: string;
+  gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  phone?: string | null;
+  dateOfBirth?: string | null;
+  lastLoginAt?: string | null;
   isActive: boolean;
   role: { id: string; code: string; name: string };
 }
@@ -44,6 +48,9 @@ export default function UsersPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [gender, setGender] = useState<string>('');
+  const [phone, setPhone] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [roleId, setRoleId] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -88,6 +95,9 @@ export default function UsersPage() {
     setFullName('');
     setEmail('');
     setPassword('');
+    setGender('');
+    setPhone('');
+    setDateOfBirth('');
     setRoleId(defaultRole?.id ?? '');
     setIsActive(true);
     setError(null);
@@ -100,6 +110,9 @@ export default function UsersPage() {
     setFullName(user.fullName);
     setEmail(user.email);
     setPassword('');
+    setGender(user.gender ?? '');
+    setPhone(user.phone ?? '');
+    setDateOfBirth(user.dateOfBirth ? user.dateOfBirth.slice(0, 10) : '');
     setRoleId(user.role.id);
     setIsActive(user.isActive);
     setError(null);
@@ -117,6 +130,9 @@ export default function UsersPage() {
           `/users/${editingUser.id}`,
           {
             fullName,
+            gender: gender || null,
+            phone: phone || null,
+            dateOfBirth: dateOfBirth || null,
             roleId,
             isActive,
             ...(password.trim() ? { password } : {}),
@@ -126,7 +142,16 @@ export default function UsersPage() {
       } else {
         await apiClient.post(
           '/users',
-          { fullName, email, password, roleId, isActive },
+          {
+            fullName,
+            email,
+            password,
+            ...(gender ? { gender } : {}),
+            ...(phone ? { phone } : {}),
+            ...(dateOfBirth ? { dateOfBirth } : {}),
+            roleId,
+            isActive,
+          },
           locale,
         );
       }
@@ -170,6 +195,7 @@ export default function UsersPage() {
                   <th className="w-14 py-2 pr-4">{t('stt')}</th>
                   <th className="py-2 pr-4">{t('fullName')}</th>
                   <th className="py-2 pr-4">{t('email')}</th>
+                  <th className="py-2 pr-4">{t('phone')}</th>
                   <th className="py-2 pr-4">{t('role')}</th>
                   <th className="py-2 pr-4">{tCommon('status')}</th>
                   <th className="py-2">{tCommon('actions')}</th>
@@ -179,7 +205,7 @@ export default function UsersPage() {
                 {loading ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className="py-6 text-center text-sm text-neutral-500"
                     >
                       {tCommon('loading')}
@@ -201,6 +227,9 @@ export default function UsersPage() {
                         {u.fullName}
                       </td>
                       <td className="py-3 pr-4 text-neutral-600">{u.email}</td>
+                      <td className="py-3 pr-4 text-neutral-600">
+                        {u.phone ?? '—'}
+                      </td>
                       <td className="py-3 pr-4">
                         <Badge variant="secondary">{u.role.code}</Badge>
                       </td>
@@ -286,6 +315,40 @@ export default function UsersPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     minLength={editingUser ? undefined : 6}
                     required={!editingUser}
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label>{t('gender')}</Label>
+                    <select
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      className="flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="">—</option>
+                      <option value="MALE">{t('genderMale')}</option>
+                      <option value="FEMALE">{t('genderFemale')}</option>
+                      <option value="OTHER">{t('genderOther')}</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label>{t('dateOfBirth')}</Label>
+                    <Input
+                      type="date"
+                      value={dateOfBirth}
+                      onChange={(e) => setDateOfBirth(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label>{t('phone')}</Label>
+                  <Input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
                   />
                 </div>
 

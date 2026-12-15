@@ -1,6 +1,9 @@
+import { Gender } from '@prisma/client';
 import {
   IsBoolean,
+  IsDateString,
   IsEmail,
+  IsEnum,
   IsOptional,
   IsString,
   MinLength,
@@ -17,6 +20,18 @@ export class CreateUserDto {
   @IsString()
   @MinLength(2)
   fullName!: string;
+
+  @IsOptional()
+  @IsEnum(Gender)
+  gender?: Gender;
+
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @IsOptional()
+  @IsDateString()
+  dateOfBirth?: string;
 
   @IsString()
   roleId!: string;
@@ -36,6 +51,18 @@ export class UpdateUserDto {
   @IsString()
   @MinLength(6)
   password?: string;
+
+  @IsOptional()
+  @IsEnum(Gender)
+  gender?: Gender | null;
+
+  @IsOptional()
+  @IsString()
+  phone?: string | null;
+
+  @IsOptional()
+  @IsDateString()
+  dateOfBirth?: string | null;
 
   @IsOptional()
   @IsString()

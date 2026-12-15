@@ -44,6 +44,11 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
+
     const authUser: AuthUser = {
       id: user.id,
       email: user.email,

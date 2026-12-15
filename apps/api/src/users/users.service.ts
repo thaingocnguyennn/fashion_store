@@ -7,27 +7,33 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateUserDto, UpdateUserDto } from './dto/user.dto';
 
+const USER_LIST_SELECT = {
+  id: true,
+  email: true,
+  fullName: true,
+  gender: true,
+  phone: true,
+  dateOfBirth: true,
+  lastLoginAt: true,
+  isActive: true,
+  createdAt: true,
+  updatedAt: true,
+  role: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+    },
+  },
+} as const;
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll() {
     return this.prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-        role: {
-          select: {
-            id: true,
-            code: true,
-            name: true,
-          },
-        },
-      },
+      select: USER_LIST_SELECT,
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -36,12 +42,7 @@ export class UsersService {
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: {
-        id: true,
-        email: true,
-        fullName: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
+        ...USER_LIST_SELECT,
         role: {
           select: {
             id: true,
@@ -91,17 +92,13 @@ export class UsersService {
         email,
         passwordHash,
         fullName: dto.fullName.trim(),
+        gender: dto.gender ?? null,
+        phone: dto.phone?.trim() || null,
+        dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
         roleId: dto.roleId,
         isActive: dto.isActive ?? true,
       },
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        isActive: true,
-        createdAt: true,
-        role: { select: { id: true, code: true, name: true } },
-      },
+      select: USER_LIST_SELECT,
     });
   }
 
@@ -126,18 +123,19 @@ export class UsersService {
       where: { id },
       data: {
         fullName: dto.fullName?.trim(),
+        gender: dto.gender,
+        phone: dto.phone !== undefined ? dto.phone?.trim() || null : undefined,
+        dateOfBirth:
+          dto.dateOfBirth !== undefined
+            ? dto.dateOfBirth
+              ? new Date(dto.dateOfBirth)
+              : null
+            : undefined,
         roleId: dto.roleId,
         isActive: dto.isActive,
         ...(passwordHash ? { passwordHash } : {}),
       },
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        isActive: true,
-        updatedAt: true,
-        role: { select: { id: true, code: true, name: true } },
-      },
+      select: USER_LIST_SELECT,
     });
   }
 }
