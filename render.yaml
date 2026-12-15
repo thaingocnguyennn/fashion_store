@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: >-
-      pnpm install --frozen-lockfile &&
+      pnpm install --frozen-lockfile --prod=false &&
       pnpm --filter @fashion-store/shared build &&
       pnpm --filter @fashion-store/api prisma:generate &&
       pnpm --filter @fashion-store/api build

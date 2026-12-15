@@ -14,7 +14,7 @@ Repo đã có sẵn [`render.yaml`](./render.yaml) ở thư mục gốc.
 2. Cấu hình:
    - **Build Command**:
      ```bash
-     pnpm install --frozen-lockfile && pnpm --filter @fashion-store/shared build && pnpm --filter @fashion-store/api prisma:generate && pnpm --filter @fashion-store/api build
+     pnpm install --frozen-lockfile --prod=false && pnpm --filter @fashion-store/shared build && pnpm --filter @fashion-store/api prisma:generate && pnpm --filter @fashion-store/api build
      ```
    - **Start Command**:
      ```bash
@@ -40,7 +40,7 @@ Repo đã có sẵn [`render.yaml`](./render.yaml) ở thư mục gốc.
 2. Trong **Project Settings**:
    - **Root Directory**: `apps/web`
    - **Framework Preset**: `Next.js`
-   - **Install Command**: `cd ../.. && pnpm install --frozen-lockfile`
+   - **Install Command**: `cd ../.. && pnpm install --frozen-lockfile --prod=false`
    - **Build Command**: `cd ../.. && pnpm --filter @fashion-store/shared build && pnpm --filter @fashion-store/web build`
 3. Thêm **Environment Variable**:
    - `NEXT_PUBLIC_API_URL=https://<your-render-api>.onrender.com/api`
