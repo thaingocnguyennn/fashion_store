@@ -1,0 +1,116 @@
+{
+  "common": {
+    "appName": "Fashion Store Admin",
+    "language": "Ngôn ngữ",
+    "vietnamese": "Tiếng Việt",
+    "english": "Tiếng Anh",
+    "logout": "Đăng xuất",
+    "loading": "Đang tải...",
+    "save": "Lưu",
+    "saving": "Đang lưu...",
+    "create": "Tạo mới",
+    "edit": "Sửa",
+    "delete": "Xóa",
+    "cancel": "Hủy",
+    "actions": "Thao tác",
+    "status": "Trạng thái",
+    "active": "Hoạt động",
+    "inactive": "Đã khóa",
+    "search": "Tìm kiếm..."
+  },
+  "home": {
+    "title": "Hệ thống Quản trị Thời trang",
+    "subtitle": "Phase 1: Quản lý sản phẩm đa biến thể, phân quyền RBAC và đa ngôn ngữ.",
+    "goToLogin": "Đăng nhập Quản trị"
+  },
+  "auth": {
+    "loginTitle": "Đăng nhập Quản trị",
+    "loginSubtitle": "Sử dụng tài khoản nhân viên để truy cập hệ thống",
+    "email": "Email",
+    "password": "Mật khẩu",
+    "signIn": "Đăng nhập",
+    "signingIn": "Đang đăng nhập..."
+  },
+  "admin": {
+    "nav": {
+      "dashboard": "Tổng quan",
+      "products": "Sản phẩm & Biến thể",
+      "inventory": "Tồn kho nhanh",
+      "masterData": "Danh mục, Màu & Size",
+      "users": "Nhân viên & RBAC"
+    },
+    "inventory": {
+      "title": "Quản lý Tồn kho nhanh",
+      "subtitle": "Cập nhật nhanh số lượng tồn kho cho từng biến thể SKU"
+    },
+    "dashboard": {
+      "welcome": "Xin chào, {name}",
+      "roleLabel": "Vai trò",
+      "permissionsLabel": "Quyền hạn hiện có",
+      "phase1Summary": "Hệ thống đã sẵn sàng với API RBAC, Master Data và Ma trận Biến thể Sản phẩm."
+    },
+    "masterData": {
+      "title": "Danh mục, Màu sắc & Kích cỡ",
+      "subtitle": "Quản lý dữ liệu nền song ngữ Việt / Anh cho sản phẩm thời trang",
+      "categories": "Danh mục",
+      "colors": "Màu sắc",
+      "sizes": "Kích cỡ",
+      "nameVi": "Tên (Tiếng Việt)",
+      "nameEn": "Tên (Tiếng Anh)",
+      "slugVi": "Slug (VI)",
+      "slugEn": "Slug (EN)",
+      "code": "Mã",
+      "hexCode": "Mã màu Hex",
+      "sortOrder": "Thứ tự"
+    },
+    "users": {
+      "title": "Nhân viên & Phân quyền RBAC",
+      "subtitle": "Quản lý tài khoản nhân viên và quyền hạn theo vai trò",
+      "createUser": "Thêm nhân viên",
+      "fullName": "Họ và tên",
+      "email": "Email",
+      "password": "Mật khẩu",
+      "role": "Vai trò",
+      "toggleStatus": "Đổi trạng thái",
+      "rolesMatrix": "Ma trận Vai trò & Quyền hạn"
+    },
+    "products": {
+      "title": "Sản phẩm & Ma trận Biến thể",
+      "subtitle": "Quản lý sản phẩm song ngữ và tồn kho riêng cho từng Màu × Size",
+      "addProduct": "Thêm sản phẩm",
+      "editProduct": "Chỉnh sửa sản phẩm",
+      "code": "Mã sản phẩm",
+      "name": "Tên sản phẩm",
+      "category": "Danh mục",
+      "basePrice": "Giá cơ bản",
+      "totalStock": "Tổng tồn kho",
+      "variantsCount": "Số biến thể",
+      "generalInfo": "Thông tin chung",
+      "translations": "Nội dung song ngữ (VI / EN)",
+      "nameVi": "Tên sản phẩm (VI)",
+      "nameEn": "Tên sản phẩm (EN)",
+      "slugVi": "Slug (VI)",
+      "slugEn": "Slug (EN)",
+      "materialVi": "Chất liệu (VI)",
+      "materialEn": "Chất liệu (EN)",
+      "descVi": "Mô tả (VI)",
+      "descEn": "Mô tả (EN)",
+      "variantMatrix": "Ma trận Biến thể (Màu × Size)",
+      "selectColors": "Chọn Màu sắc",
+      "selectSizes": "Chọn Kích cỡ",
+      "generateMatrix": "Sinh / Cập nhật Ma trận",
+      "sku": "SKU",
+      "color": "Màu",
+      "size": "Size",
+      "priceOverride": "Giá riêng (tùy chọn)",
+      "stock": "Số lượng (Tồn kho)",
+      "images": "Hình ảnh sản phẩm",
+      "uploadImages": "Tải ảnh lên",
+      "uploading": "Đang tải lên...",
+      "noImages": "Chưa có hình ảnh nào. Nhấn \"Tải ảnh lên\" để thêm ảnh.",
+      "allColors": "Tất cả màu",
+      "primary": "Ảnh chính",
+      "setPrimary": "Đặt làm ảnh chính"
+    }
+  }
+}

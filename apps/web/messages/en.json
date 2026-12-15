@@ -1,0 +1,116 @@
+{
+  "common": {
+    "appName": "Fashion Store Admin",
+    "language": "Language",
+    "vietnamese": "Vietnamese",
+    "english": "English",
+    "logout": "Log out",
+    "loading": "Loading...",
+    "save": "Save",
+    "saving": "Saving...",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "actions": "Actions",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Disabled",
+    "search": "Search..."
+  },
+  "home": {
+    "title": "Fashion Store Management",
+    "subtitle": "Phase 1: Multi-variant product CRUD, RBAC permissions, and bilingual support.",
+    "goToLogin": "Admin Login"
+  },
+  "auth": {
+    "loginTitle": "Admin Sign In",
+    "loginSubtitle": "Sign in with your staff account to access the dashboard",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign In",
+    "signingIn": "Signing in..."
+  },
+  "admin": {
+    "nav": {
+      "dashboard": "Dashboard",
+      "products": "Products & Variants",
+      "inventory": "Quick Inventory",
+      "masterData": "Categories, Colors & Sizes",
+      "users": "Users & RBAC"
+    },
+    "inventory": {
+      "title": "Quick Inventory Management",
+      "subtitle": "Quickly update stock quantities for individual SKU variants"
+    },
+    "dashboard": {
+      "welcome": "Welcome, {name}",
+      "roleLabel": "Role",
+      "permissionsLabel": "Active Permissions",
+      "phase1Summary": "The platform is ready with RBAC APIs, Master Data, and Product Variant Matrix."
+    },
+    "masterData": {
+      "title": "Categories, Colors & Sizes",
+      "subtitle": "Manage bilingual Vietnamese / English master data for fashion products",
+      "categories": "Categories",
+      "colors": "Colors",
+      "sizes": "Sizes",
+      "nameVi": "Name (Vietnamese)",
+      "nameEn": "Name (English)",
+      "slugVi": "Slug (VI)",
+      "slugEn": "Slug (EN)",
+      "code": "Code",
+      "hexCode": "Hex Color",
+      "sortOrder": "Sort Order"
+    },
+    "users": {
+      "title": "Users & RBAC Permissions",
+      "subtitle": "Manage staff accounts and role-based access control",
+      "createUser": "Add Staff User",
+      "fullName": "Full Name",
+      "email": "Email",
+      "password": "Password",
+      "role": "Role",
+      "toggleStatus": "Toggle Status",
+      "rolesMatrix": "Roles & Permissions Matrix"
+    },
+    "products": {
+      "title": "Products & Variant Matrix",
+      "subtitle": "Manage bilingual products and independent stock per Color × Size",
+      "addProduct": "Add Product",
+      "editProduct": "Edit Product",
+      "code": "Product Code",
+      "name": "Product Name",
+      "category": "Category",
+      "basePrice": "Base Price",
+      "totalStock": "Total Stock",
+      "variantsCount": "Variants",
+      "generalInfo": "General Info",
+      "translations": "Bilingual Content (VI / EN)",
+      "nameVi": "Product Name (VI)",
+      "nameEn": "Product Name (EN)",
+      "slugVi": "Slug (VI)",
+      "slugEn": "Slug (EN)",
+      "materialVi": "Material (VI)",
+      "materialEn": "Material (EN)",
+      "descVi": "Description (VI)",
+      "descEn": "Description (EN)",
+      "variantMatrix": "Variant Matrix (Color × Size)",
+      "selectColors": "Select Colors",
+      "selectSizes": "Select Sizes",
+      "generateMatrix": "Generate / Update Matrix",
+      "sku": "SKU",
+      "color": "Color",
+      "size": "Size",
+      "priceOverride": "Price Override",
+      "stock": "Stock Quantity",
+      "images": "Product Images",
+      "uploadImages": "Upload Images",
+      "uploading": "Uploading...",
+      "noImages": "No images yet. Click \"Upload Images\" to add photos.",
+      "allColors": "All colors",
+      "primary": "Primary",
+      "setPrimary": "Set primary"
+    }
+  }
+}
