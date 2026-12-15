@@ -54,7 +54,7 @@ export default function AdminLoginPage() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError('Unable to connect to server');
+        setError(t('connectionError'));
       }
     } finally {
       setLoading(false);

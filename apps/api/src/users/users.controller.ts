@@ -1,7 +1,15 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { PERMISSIONS } from '@fashion-store/shared';
 import { RequirePermissions } from '../auth/decorators/require-permissions.decorator';
-import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
+import { CreateUserDto, QueryUsersDto, UpdateUserDto } from './dto/user.dto';
 import { UsersService } from './users.service';
 
 @Controller('users')
@@ -10,8 +18,8 @@ export class UsersController {
 
   @Get()
   @RequirePermissions(PERMISSIONS.USER_READ)
-  findAll() {
-    return this.usersService.findAll();
+  findAll(@Query() query: QueryUsersDto) {
+    return this.usersService.findAll(query);
   }
 
   @Get(':id')

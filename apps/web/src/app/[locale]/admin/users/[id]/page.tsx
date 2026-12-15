@@ -1,14 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 import type { SupportedLocale } from '@fashion-store/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  UserFormModal,
+  type RoleOption,
+} from '@/components/users/user-form-modal';
 import { ApiError, apiClient } from '@/lib/api';
 
 interface UserDetail {
@@ -45,16 +49,26 @@ export default function UserDetailPage() {
   const locale = useLocale() as SupportedLocale;
 
   const [user, setUser] = useState<UserDetail | null>(null);
+  const [roles, setRoles] = useState<RoleOption[]>([]);
+  const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    apiClient
-      .get<UserDetail>(`/users/${params.id}`, locale)
-      .then(setUser)
-      .catch((err) => {
-        setError(err instanceof ApiError ? err.message : 'User not found');
-      });
+  const loadUser = useCallback(async () => {
+    try {
+      const [userData, rolesData] = await Promise.all([
+        apiClient.get<UserDetail>(`/users/${params.id}`, locale),
+        apiClient.get<RoleOption[]>('/roles', locale).catch(() => []),
+      ]);
+      setUser(userData);
+      setRoles(rolesData);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'User not found');
+    }
   }, [params.id, locale]);
+
+  useEffect(() => {
+    loadUser();
+  }, [loadUser]);
 
   if (error) {
     return (
@@ -78,16 +92,22 @@ export default function UserDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href={`/${locale}/admin/users`}>
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="h-4 w-4" />
-            {t('backToUsers')}
-          </Button>
-        </Link>
-        <h1 className="text-2xl font-bold text-neutral-900">
-          {t('userDetailTitle')}
-        </h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link href={`/${locale}/admin/users`}>
+            <Button variant="outline" size="sm">
+              <ArrowLeft className="h-4 w-4" />
+              {t('backToUsers')}
+            </Button>
+          </Link>
+          <h1 className="text-2xl font-bold text-neutral-900">
+            {t('userDetailTitle')}
+          </h1>
+        </div>
+        <Button onClick={() => setModalOpen(true)}>
+          <Pencil className="h-4 w-4" />
+          {tCommon('edit')}
+        </Button>
       </div>
 
       <Card>
@@ -123,9 +143,7 @@ export default function UserDetailPage() {
             <p className="text-xs font-medium uppercase text-neutral-500">
               {t('phone')}
             </p>
-            <p className="mt-1 text-sm text-neutral-800">
-              {user.phone ?? '—'}
-            </p>
+            <p className="mt-1 text-sm text-neutral-800">{user.phone ?? '—'}</p>
           </div>
           <div>
             <p className="text-xs font-medium uppercase text-neutral-500">
@@ -226,6 +244,15 @@ export default function UserDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      <UserFormModal
+        open={modalOpen}
+        editingUser={user}
+        roles={roles}
+        locale={locale}
+        onClose={() => setModalOpen(false)}
+        onSaved={loadUser}
+      />
     </div>
   );
 }

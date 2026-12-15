@@ -9,6 +9,8 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import type { SupportedLocale } from '@fashion-store/shared';
+import { CurrentLocale } from '../common/decorators/current-locale.decorator';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
@@ -25,9 +27,13 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() dto: LoginDto,
+    @CurrentLocale() locale: SupportedLocale,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, accessToken, refreshToken } = await this.authService.login(dto);
+    const { user, accessToken, refreshToken } = await this.authService.login(
+      dto,
+      locale,
+    );
 
     this.setAuthCookies(res, accessToken, refreshToken);
 
@@ -39,10 +45,11 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async register(
     @Body() dto: RegisterDto,
+    @CurrentLocale() locale: SupportedLocale,
     @Res({ passthrough: true }) res: Response,
   ) {
     const { user, accessToken, refreshToken } =
-      await this.authService.register(dto);
+      await this.authService.register(dto, locale);
 
     this.setAuthCookies(res, accessToken, refreshToken);
 

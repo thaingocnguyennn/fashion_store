@@ -4,31 +4,21 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Eye, Pencil, Plus, X } from 'lucide-react';
-import { ROLE_CODES, type SupportedLocale } from '@fashion-store/shared';
+import { Eye, Pencil, Plus, Search, X } from 'lucide-react';
+import type { SupportedLocale } from '@fashion-store/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  UserFormModal,
+  type EditableUser,
+  type RoleOption,
+} from '@/components/users/user-form-modal';
 import { ApiError, apiClient } from '@/lib/api';
 
-interface RoleOption {
-  id: string;
-  code: string;
-  name: string;
-}
-
-interface StaffUser {
-  id: string;
-  email: string;
-  fullName: string;
-  gender?: 'MALE' | 'FEMALE' | 'OTHER' | null;
-  phone?: string | null;
-  dateOfBirth?: string | null;
+interface StaffUser extends EditableUser {
   lastLoginAt?: string | null;
-  isActive: boolean;
-  role: { id: string; code: string; name: string };
 }
 
 export default function UsersPage() {
@@ -42,126 +32,72 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Create / Edit modal state
+  // Filter & Search state
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<StaffUser | null>(null);
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [gender, setGender] = useState<string>('');
-  const [phone, setPhone] = useState('');
-  const [dateOfBirth, setDateOfBirth] = useState('');
-  const [roleId, setRoleId] = useState('');
-  const [isActive, setIsActive] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
 
-  const loadData = useCallback(async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    apiClient
+      .get<RoleOption[]>('/roles', locale)
+      .then(setRoles)
+      .catch(() => setRoles([]));
+  }, [locale]);
+
+  const loadUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const [usersData, rolesData] = await Promise.all([
-        apiClient.get<StaffUser[]>('/users', locale),
-        apiClient.get<RoleOption[]>('/roles', locale).catch(() => []),
-      ]);
+      const params = new URLSearchParams();
+      if (debouncedSearch) params.set('search', debouncedSearch);
+      if (roleFilter) params.set('roleId', roleFilter);
+      if (statusFilter) params.set('isActive', statusFilter);
+
+      const query = params.toString();
+      const usersData = await apiClient.get<StaffUser[]>(
+        `/users${query ? `?${query}` : ''}`,
+        locale,
+      );
       setUsers(usersData);
-      setRoles(rolesData);
-      setRoleId((prev) => {
-        if (prev || rolesData.length === 0) return prev;
-        const defaultRole =
-          rolesData.find(
-            (r) =>
-              r.code !== ROLE_CODES.SUPER_ADMIN &&
-              r.code !== ROLE_CODES.CUSTOMER,
-          ) ?? rolesData[0];
-        return defaultRole.id;
-      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load users');
     } finally {
       setLoading(false);
     }
-  }, [locale]);
+  }, [locale, debouncedSearch, roleFilter, statusFilter]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    loadUsers();
+  }, [loadUsers]);
+
+  const hasActiveFilters = Boolean(searchInput || roleFilter || statusFilter);
+
+  const resetFilters = () => {
+    setSearchInput('');
+    setDebouncedSearch('');
+    setRoleFilter('');
+    setStatusFilter('');
+  };
 
   const openCreateModal = () => {
-    const defaultRole =
-      roles.find(
-        (r) =>
-          r.code !== ROLE_CODES.SUPER_ADMIN && r.code !== ROLE_CODES.CUSTOMER,
-      ) ?? roles[0];
     setEditingUser(null);
-    setFullName('');
-    setEmail('');
-    setPassword('');
-    setGender('');
-    setPhone('');
-    setDateOfBirth('');
-    setRoleId(defaultRole?.id ?? '');
-    setIsActive(true);
-    setError(null);
     setModalOpen(true);
   };
 
   const openEditModal = (user: StaffUser, e: React.MouseEvent) => {
     e.stopPropagation();
     setEditingUser(user);
-    setFullName(user.fullName);
-    setEmail(user.email);
-    setPassword('');
-    setGender(user.gender ?? '');
-    setPhone(user.phone ?? '');
-    setDateOfBirth(user.dateOfBirth ? user.dateOfBirth.slice(0, 10) : '');
-    setRoleId(user.role.id);
-    setIsActive(user.isActive);
-    setError(null);
     setModalOpen(true);
-  };
-
-  const handleSubmitModal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-
-    try {
-      if (editingUser) {
-        await apiClient.patch(
-          `/users/${editingUser.id}`,
-          {
-            fullName,
-            gender: gender || null,
-            phone: phone || null,
-            dateOfBirth: dateOfBirth || null,
-            roleId,
-            isActive,
-            ...(password.trim() ? { password } : {}),
-          },
-          locale,
-        );
-      } else {
-        await apiClient.post(
-          '/users',
-          {
-            fullName,
-            email,
-            password,
-            ...(gender ? { gender } : {}),
-            ...(phone ? { phone } : {}),
-            ...(dateOfBirth ? { dateOfBirth } : {}),
-            roleId,
-            isActive,
-          },
-          locale,
-        );
-      }
-      setModalOpen(false);
-      loadData();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to save user');
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   return (
@@ -177,11 +113,53 @@ export default function UsersPage() {
         </Button>
       </div>
 
-      {error && !modalOpen && (
+      {error && (
         <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
           {error}
         </p>
       )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[240px] flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <Input
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder={t('searchPlaceholder')}
+            className="pl-9"
+          />
+        </div>
+
+        <select
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+          className="h-10 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-800"
+        >
+          <option value="">{t('allRoles')}</option>
+          {roles.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name} ({r.code})
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-10 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-800"
+        >
+          <option value="">{t('allStatuses')}</option>
+          <option value="true">{tCommon('active')}</option>
+          <option value="false">{tCommon('inactive')}</option>
+        </select>
+
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={resetFilters}>
+            <X className="h-4 w-4" />
+            {t('resetFilters')}
+          </Button>
+        )}
+      </div>
 
       <Card>
         <CardHeader>
@@ -209,6 +187,15 @@ export default function UsersPage() {
                       className="py-6 text-center text-sm text-neutral-500"
                     >
                       {tCommon('loading')}
+                    </td>
+                  </tr>
+                ) : users.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="py-6 text-center text-sm text-neutral-500"
+                    >
+                      {t('emptyUsers')}
                     </td>
                   </tr>
                 ) : (
@@ -266,141 +253,14 @@ export default function UsersPage() {
         </CardContent>
       </Card>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <Card className="w-full max-w-md">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>
-                {editingUser ? t('editUser') : t('createUser')}
-              </CardTitle>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setModalOpen(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmitModal} className="space-y-4">
-                <div className="space-y-1">
-                  <Label>{t('fullName')}</Label>
-                  <Input
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    minLength={2}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label>{t('email')}</Label>
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={Boolean(editingUser)}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label>
-                    {editingUser ? t('newPasswordOptional') : t('password')}
-                  </Label>
-                  <Input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    minLength={editingUser ? undefined : 6}
-                    required={!editingUser}
-                  />
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <Label>{t('gender')}</Label>
-                    <select
-                      value={gender}
-                      onChange={(e) => setGender(e.target.value)}
-                      className="flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm"
-                    >
-                      <option value="">—</option>
-                      <option value="MALE">{t('genderMale')}</option>
-                      <option value="FEMALE">{t('genderFemale')}</option>
-                      <option value="OTHER">{t('genderOther')}</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <Label>{t('dateOfBirth')}</Label>
-                    <Input
-                      type="date"
-                      value={dateOfBirth}
-                      onChange={(e) => setDateOfBirth(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <Label>{t('phone')}</Label>
-                  <Input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <Label>{t('role')}</Label>
-                  <select
-                    value={roleId}
-                    onChange={(e) => setRoleId(e.target.value)}
-                    className="flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm"
-                    required
-                  >
-                    {roles.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name} ({r.code})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <label className="flex items-center gap-2 text-sm font-medium text-neutral-800">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="h-4 w-4 rounded border-neutral-300"
-                  />
-                  {tCommon('active')}
-                </label>
-
-                {error && (
-                  <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
-                    {error}
-                  </p>
-                )}
-
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setModalOpen(false)}
-                  >
-                    {tCommon('cancel')}
-                  </Button>
-                  <Button type="submit" disabled={submitting || !roleId}>
-                    {submitting ? tCommon('saving') : tCommon('save')}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <UserFormModal
+        open={modalOpen}
+        editingUser={editingUser}
+        roles={roles}
+        locale={locale}
+        onClose={() => setModalOpen(false)}
+        onSaved={loadUsers}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -7,7 +8,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { ROLE_CODES, type PermissionCode } from '@fashion-store/shared';
+import {
+  ROLE_CODES,
+  type PermissionCode,
+  type SupportedLocale,
+} from '@fashion-store/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LoginDto } from './dto/login.dto';
 import type { RegisterDto } from './dto/register.dto';
@@ -21,7 +26,7 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, locale: SupportedLocale = 'vi') {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase().trim() },
       include: {
@@ -35,13 +40,29 @@ export class AuthService {
       },
     });
 
-    if (!user || !user.isActive) {
-      throw new UnauthorizedException('Invalid credentials');
+    if (!user) {
+      throw new UnauthorizedException(
+        locale === 'en'
+          ? 'Incorrect email or password. Please check your credentials and try again.'
+          : 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.',
+      );
+    }
+
+    if (!user.isActive) {
+      throw new ForbiddenException(
+        locale === 'en'
+          ? 'Your account has been disabled. Please contact an administrator.'
+          : 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.',
+      );
     }
 
     const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException(
+        locale === 'en'
+          ? 'Incorrect email or password. Please check your credentials and try again.'
+          : 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.',
+      );
     }
 
     await this.prisma.user.update({
@@ -68,11 +89,15 @@ export class AuthService {
     return { user: authUser, ...tokens };
   }
 
-  async register(dto: RegisterDto) {
+  async register(dto: RegisterDto, locale: SupportedLocale = 'vi') {
     const email = dto.email.toLowerCase().trim();
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
-      throw new ConflictException('Email already exists');
+      throw new ConflictException(
+        locale === 'en'
+          ? 'This email is already registered. Please use a different email.'
+          : 'Email này đã được sử dụng. Vui lòng chọn email khác.',
+      );
     }
 
     const customerRole = await this.prisma.role.findUnique({

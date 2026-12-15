@@ -4,8 +4,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { CreateUserDto, UpdateUserDto } from './dto/user.dto';
+import type {
+  CreateUserDto,
+  QueryUsersDto,
+  UpdateUserDto,
+} from './dto/user.dto';
 
 const USER_LIST_SELECT = {
   id: true,
@@ -31,8 +36,28 @@ const USER_LIST_SELECT = {
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(query: QueryUsersDto = {}) {
+    const search = query.search?.trim();
+    const where: Prisma.UserWhereInput = {
+      ...(query.roleId ? { roleId: query.roleId } : {}),
+      ...(query.isActive === 'true'
+        ? { isActive: true }
+        : query.isActive === 'false'
+          ? { isActive: false }
+          : {}),
+      ...(search
+        ? {
+            OR: [
+              { fullName: { contains: search, mode: 'insensitive' } },
+              { email: { contains: search, mode: 'insensitive' } },
+              { phone: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
     return this.prisma.user.findMany({
+      where,
       select: USER_LIST_SELECT,
       orderBy: { createdAt: 'desc' },
     });
