@@ -11,10 +11,14 @@ const CACHE_TTL_MS = 30_000;
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  private readonly userCache = new Map<
+  private static readonly userCache = new Map<
     string,
     { user: AuthUser; expiresAt: number }
   >();
+
+  static invalidateUser(userId: string) {
+    JwtStrategy.userCache.delete(userId);
+  }
 
   constructor(
     configService: ConfigService,
@@ -37,7 +41,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload): Promise<AuthUser> {
-    const cached = this.userCache.get(payload.sub);
+    const cached = JwtStrategy.userCache.get(payload.sub);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.user;
     }
@@ -56,7 +60,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
 
     if (!user || !user.isActive) {
-      this.userCache.delete(payload.sub);
+      JwtStrategy.userCache.delete(payload.sub);
       throw new UnauthorizedException('Account is inactive or does not exist');
     }
 
@@ -70,7 +74,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       ),
     };
 
-    this.userCache.set(payload.sub, {
+    JwtStrategy.userCache.set(payload.sub, {
       user: authUser,
       expiresAt: Date.now() + CACHE_TTL_MS,
     });

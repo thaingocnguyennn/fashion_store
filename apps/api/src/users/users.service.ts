@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import type { Prisma } from '@prisma/client';
+import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   CreateUserDto,
@@ -144,7 +145,7 @@ export class UsersService {
       ? await bcrypt.hash(dto.password, 10)
       : undefined;
 
-    return this.prisma.user.update({
+    const updated = await this.prisma.user.update({
       where: { id },
       data: {
         fullName: dto.fullName?.trim(),
@@ -162,5 +163,8 @@ export class UsersService {
       },
       select: USER_LIST_SELECT,
     });
+
+    JwtStrategy.invalidateUser(id);
+    return updated;
   }
 }

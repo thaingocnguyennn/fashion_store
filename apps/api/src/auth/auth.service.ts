@@ -48,20 +48,20 @@ export class AuthService {
       );
     }
 
-    if (!user.isActive) {
-      throw new ForbiddenException(
-        locale === 'en'
-          ? 'Your account has been disabled. Please contact an administrator.'
-          : 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.',
-      );
-    }
-
     const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedException(
         locale === 'en'
           ? 'Incorrect email or password. Please check your credentials and try again.'
           : 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.',
+      );
+    }
+
+    if (!user.isActive) {
+      throw new ForbiddenException(
+        locale === 'en'
+          ? 'Your account has been disabled. Please contact an administrator for more information.'
+          : 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để biết thêm thông tin.',
       );
     }
 
