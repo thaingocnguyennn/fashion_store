@@ -195,14 +195,17 @@ export default function AdminLayout({
           </nav>
 
           <div className="border-t border-neutral-200 p-4">
-            <div className="mb-3">
+            <Link
+              href={`/${locale}/admin/profile`}
+              className="mb-3 block rounded-md p-1.5 transition-colors hover:bg-neutral-100"
+            >
               <p className="truncate text-sm font-medium text-neutral-900">
                 {user.fullName}
               </p>
               <Badge variant="secondary" className="mt-1">
                 {user.roleCode}
               </Badge>
-            </div>
+            </Link>
             <Button
               variant="outline"
               size="sm"
