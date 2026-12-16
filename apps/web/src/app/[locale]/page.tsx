@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import type { SupportedLocale } from '@fashion-store/shared';
+import { LogOut, User } from 'lucide-react';
+import { ROLE_CODES, type SupportedLocale } from '@fashion-store/shared';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import { apiClient, type AuthUser } from '@/lib/api';
@@ -15,15 +16,22 @@ export default function StorefrontHomePage() {
   const locale = useLocale() as SupportedLocale;
 
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
     apiClient
       .get<{ user: AuthUser }>('/auth/me', locale)
       .then((res) => setUser(res.user))
-      .catch(() => setUser(null));
+      .catch(() => setUser(null))
+      .finally(() => setAuthChecked(true));
   }, [locale]);
 
   const handleLogout = async () => {
+    try {
+      sessionStorage.removeItem('fashion_store_admin_user');
+    } catch {
+      // ignore storage errors
+    }
     await apiClient.post('/auth/logout', undefined, locale).catch(() => {});
     setUser(null);
   };
@@ -41,12 +49,24 @@ export default function StorefrontHomePage() {
 
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
-            {user ? (
+            {!authChecked ? null : user ? (
               <div className="flex items-center gap-3">
-                <span className="text-sm font-medium text-neutral-700">
+                <Link
+                  href={`/${locale}/profile`}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-700 hover:text-neutral-900 hover:underline"
+                >
+                  <User className="h-4 w-4 text-neutral-500" />
                   {user.fullName}
-                </span>
+                </Link>
+                {user.roleCode !== ROLE_CODES.CUSTOMER && (
+                  <Link href={`/${locale}/admin`}>
+                    <Button variant="ghost" size="sm">
+                      {t('adminPortal')}
+                    </Button>
+                  </Link>
+                )}
                 <Button variant="outline" size="sm" onClick={handleLogout}>
+                  <LogOut className="h-3.5 w-3.5" />
                   {tCommon('logout')}
                 </Button>
               </div>

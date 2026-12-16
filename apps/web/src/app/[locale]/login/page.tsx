@@ -31,12 +31,25 @@ export default function CustomerLoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setLoading(true);
 
+    const trimmedEmail = email.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(trimmedEmail)) {
+      setError(t('validationEmail'));
+      return;
+    }
+
+    if (password.length < 6) {
+      setError(t('validationPasswordMin'));
+      return;
+    }
+
+    setLoading(true);
     try {
       await apiClient.post<{ user: AuthUser }>(
         '/auth/login',
-        { email, password },
+        { email: trimmedEmail, password },
         locale,
       );
       router.push(`/${locale}`);
@@ -69,9 +82,11 @@ export default function CustomerLoginPage() {
           <CardDescription>{t('customerLoginSubtitle')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">{t('email')}</Label>
+              <Label htmlFor="email">
+                {t('email')} <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="email"
                 type="email"
@@ -82,7 +97,9 @@ export default function CustomerLoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">{t('password')}</Label>
+              <Label htmlFor="password">
+                {t('password')} <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="password"
                 type="password"

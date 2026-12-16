@@ -1,14 +1,30 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  Matches,
+  MinLength,
+} from 'class-validator';
+
+const PHONE_REGEX = /^[0-9+\s().-]{8,20}$/;
 
 export class RegisterDto {
-  @IsString()
-  @MinLength(2)
+  @IsString({ message: 'validation.fullNameRequired' })
+  @MinLength(2, { message: 'validation.fullNameMin' })
+  @IsNotEmpty({ message: 'validation.fullNameRequired' })
   fullName!: string;
 
-  @IsEmail()
+  @IsEmail({}, { message: 'validation.emailInvalid' })
+  @IsNotEmpty({ message: 'validation.emailRequired' })
   email!: string;
 
-  @IsString()
-  @MinLength(6)
+  @IsString({ message: 'validation.passwordRequired' })
+  @MinLength(6, { message: 'validation.passwordMin' })
+  @IsNotEmpty({ message: 'validation.passwordRequired' })
   password!: string;
+
+  @IsString({ message: 'validation.phoneRequired' })
+  @IsNotEmpty({ message: 'validation.phoneRequired' })
+  @Matches(PHONE_REGEX, { message: 'validation.phoneInvalid' })
+  phone!: string;
 }

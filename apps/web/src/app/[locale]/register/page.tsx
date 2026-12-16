@@ -25,19 +25,62 @@ export default function CustomerRegisterPage() {
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setLoading(true);
 
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const phoneRegex = /^[0-9+\s().-]{8,20}$/;
+
+    if (trimmedName.length < 2) {
+      setError(t('validationFullName'));
+      return;
+    }
+
+    if (!emailRegex.test(trimmedEmail)) {
+      setError(t('validationEmail'));
+      return;
+    }
+
+    if (!trimmedPhone) {
+      setError(t('validationPhoneRequired'));
+      return;
+    }
+
+    if (!phoneRegex.test(trimmedPhone)) {
+      setError(t('validationPhoneInvalid'));
+      return;
+    }
+
+    if (password.length < 6) {
+      setError(t('validationPasswordMin'));
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError(t('passwordMismatch'));
+      return;
+    }
+
+    setLoading(true);
     try {
       await apiClient.post<{ user: AuthUser }>(
         '/auth/register',
-        { fullName, email, password },
+        {
+          fullName: trimmedName,
+          email: trimmedEmail,
+          password,
+          phone: trimmedPhone,
+        },
         locale,
       );
       router.push(`/${locale}`);
@@ -70,20 +113,23 @@ export default function CustomerRegisterPage() {
           <CardDescription>{t('registerSubtitle')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="fullName">{t('fullName')}</Label>
+              <Label htmlFor="fullName">
+                {t('fullName')} <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="fullName"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                minLength={2}
                 required
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">{t('email')}</Label>
+              <Label htmlFor="email">
+                {t('email')} <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="email"
                 type="email"
@@ -94,13 +140,40 @@ export default function CustomerRegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">{t('password')}</Label>
+              <Label htmlFor="phone">
+                {t('phone')} <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">
+                {t('password')} <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                minLength={6}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">
+                {t('confirmPassword')} <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
                 required
               />
             </div>

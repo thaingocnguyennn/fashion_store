@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -15,7 +16,9 @@ import {
 } from '@fashion-store/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LoginDto } from './dto/login.dto';
+import type { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
 import type { RegisterDto } from './dto/register.dto';
+import { JwtStrategy } from './strategies/jwt.strategy';
 import type { AuthUser, JwtPayload } from './types/auth-user.type';
 
 @Injectable()
@@ -100,12 +103,15 @@ export class AuthService {
       );
     }
 
-    const customerRole = await this.prisma.role.findUnique({
+    const customerRole = await this.prisma.role.upsert({
       where: { code: ROLE_CODES.CUSTOMER },
+      update: {},
+      create: {
+        code: ROLE_CODES.CUSTOMER,
+        name: 'Customer',
+        description: 'Storefront customer account',
+      },
     });
-    if (!customerRole) {
-      throw new NotFoundException('Customer role is not configured');
-    }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const user = await this.prisma.user.create({
@@ -113,6 +119,8 @@ export class AuthService {
         email,
         passwordHash,
         fullName: dto.fullName.trim(),
+        phone: dto.phone.trim(),
+        lastLoginAt: new Date(),
         roleId: customerRole.id,
         isActive: true,
       },
@@ -133,6 +141,105 @@ export class AuthService {
     });
 
     return { user: authUser, ...tokens };
+  }
+
+  async getProfile(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        gender: true,
+        phone: true,
+        dateOfBirth: true,
+        lastLoginAt: true,
+        createdAt: true,
+        updatedAt: true,
+        role: {
+          select: { code: true, name: true },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        fullName: dto.fullName.trim(),
+        phone: dto.phone.trim(),
+        gender: dto.gender ?? null,
+        dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        gender: true,
+        phone: true,
+        dateOfBirth: true,
+        lastLoginAt: true,
+        createdAt: true,
+        updatedAt: true,
+        role: {
+          select: { code: true, name: true },
+        },
+      },
+    });
+
+    JwtStrategy.invalidateUser(userId);
+    return updated;
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    locale: SupportedLocale = 'vi',
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const isCurrentValid = await bcrypt.compare(
+      dto.currentPassword,
+      user.passwordHash,
+    );
+    if (!isCurrentValid) {
+      throw new BadRequestException(
+        locale === 'en'
+          ? 'Current password is incorrect.'
+          : 'Mật khẩu hiện tại không chính xác.',
+      );
+    }
+
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException(
+        locale === 'en'
+          ? 'New password must be different from current password.'
+          : 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+
+    return {
+      message:
+        locale === 'en'
+          ? 'Password changed successfully.'
+          : 'Đổi mật khẩu thành công.',
+    };
   }
 
   async refresh(refreshToken: string) {

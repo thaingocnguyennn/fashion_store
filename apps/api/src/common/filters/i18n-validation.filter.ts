@@ -33,6 +33,14 @@ const VALIDATION_MESSAGES: Record<string, Record<SupportedLocale, string>> = {
     vi: 'Mật khẩu phải có ít nhất 6 ký tự.',
     en: 'Password must be at least 6 characters.',
   },
+  'validation.currentPasswordRequired': {
+    vi: 'Vui lòng nhập mật khẩu hiện tại.',
+    en: 'Current password is required.',
+  },
+  'validation.newPasswordRequired': {
+    vi: 'Vui lòng nhập mật khẩu mới.',
+    en: 'New password is required.',
+  },
   'validation.phoneRequired': {
     vi: 'Vui lòng nhập số điện thoại.',
     en: 'Phone number is required.',

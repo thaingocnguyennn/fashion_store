@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -15,6 +16,7 @@ import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
 import { RegisterDto } from './dto/register.dto';
 import type { AuthUser } from './types/auth-user.type';
 
@@ -86,8 +88,30 @@ export class AuthController {
   }
 
   @Get('me')
-  getProfile(@CurrentUser() user: AuthUser) {
+  getMe(@CurrentUser() user: AuthUser) {
     return { user };
+  }
+
+  @Get('profile')
+  getProfile(@CurrentUser('id') userId: string) {
+    return this.authService.getProfile(userId);
+  }
+
+  @Patch('profile')
+  updateProfile(
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    return this.authService.updateProfile(userId, dto);
+  }
+
+  @Patch('change-password')
+  changePassword(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ChangePasswordDto,
+    @CurrentLocale() locale: SupportedLocale,
+  ) {
+    return this.authService.changePassword(userId, dto, locale);
   }
 
   private setAuthCookies(
