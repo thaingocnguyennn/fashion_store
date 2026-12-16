@@ -7,8 +7,9 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { PERMISSIONS } from '@fashion-store/shared';
+import { PERMISSIONS, type SupportedLocale } from '@fashion-store/shared';
 import { RequirePermissions } from '../auth/decorators/require-permissions.decorator';
+import { CurrentLocale } from '../common/decorators/current-locale.decorator';
 import { CreateUserDto, QueryUsersDto, UpdateUserDto } from './dto/user.dto';
 import { UsersService } from './users.service';
 
@@ -30,13 +31,20 @@ export class UsersController {
 
   @Post()
   @RequirePermissions(PERMISSIONS.USER_MANAGE)
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto);
+  create(
+    @Body() dto: CreateUserDto,
+    @CurrentLocale() locale: SupportedLocale,
+  ) {
+    return this.usersService.create(dto, locale);
   }
 
   @Patch(':id')
   @RequirePermissions(PERMISSIONS.USER_MANAGE)
-  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
-    return this.usersService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentLocale() locale: SupportedLocale,
+  ) {
+    return this.usersService.update(id, dto, locale);
   }
 }

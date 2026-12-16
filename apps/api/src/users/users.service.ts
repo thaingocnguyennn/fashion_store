@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import type { Prisma } from '@prisma/client';
+import type { SupportedLocale } from '@fashion-store/shared';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -99,16 +100,22 @@ export class UsersService {
     return user;
   }
 
-  async create(dto: CreateUserDto) {
+  async create(dto: CreateUserDto, locale: SupportedLocale = 'vi') {
     const email = dto.email.toLowerCase().trim();
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
-      throw new ConflictException('Email already exists');
+      throw new ConflictException(
+        locale === 'en'
+          ? 'Email already exists.'
+          : 'Email này đã được sử dụng.',
+      );
     }
 
     const role = await this.prisma.role.findUnique({ where: { id: dto.roleId } });
     if (!role) {
-      throw new NotFoundException('Role not found');
+      throw new NotFoundException(
+        locale === 'en' ? 'Role not found.' : 'Không tìm thấy vai trò.',
+      );
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
@@ -119,7 +126,7 @@ export class UsersService {
         passwordHash,
         fullName: dto.fullName.trim(),
         gender: dto.gender ?? null,
-        phone: dto.phone?.trim() || null,
+        phone: dto.phone.trim(),
         dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : null,
         roleId: dto.roleId,
         isActive: dto.isActive ?? true,
@@ -128,16 +135,24 @@ export class UsersService {
     });
   }
 
-  async update(id: string, dto: UpdateUserDto) {
+  async update(
+    id: string,
+    dto: UpdateUserDto,
+    locale: SupportedLocale = 'vi',
+  ) {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(
+        locale === 'en' ? 'User not found.' : 'Không tìm thấy người dùng.',
+      );
     }
 
     if (dto.roleId) {
       const role = await this.prisma.role.findUnique({ where: { id: dto.roleId } });
       if (!role) {
-        throw new NotFoundException('Role not found');
+        throw new NotFoundException(
+          locale === 'en' ? 'Role not found.' : 'Không tìm thấy vai trò.',
+        );
       }
     }
 

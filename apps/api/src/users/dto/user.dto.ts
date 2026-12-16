@@ -4,36 +4,45 @@ import {
   IsDateString,
   IsEmail,
   IsEnum,
+  IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MinLength,
 } from 'class-validator';
 
+const PHONE_REGEX = /^[0-9+\s().-]{8,20}$/;
+
 export class CreateUserDto {
-  @IsEmail()
+  @IsEmail({}, { message: 'validation.emailInvalid' })
+  @IsNotEmpty({ message: 'validation.emailRequired' })
   email!: string;
 
-  @IsString()
-  @MinLength(6)
+  @IsString({ message: 'validation.passwordRequired' })
+  @MinLength(6, { message: 'validation.passwordMin' })
+  @IsNotEmpty({ message: 'validation.passwordRequired' })
   password!: string;
 
-  @IsString()
-  @MinLength(2)
+  @IsString({ message: 'validation.fullNameRequired' })
+  @MinLength(2, { message: 'validation.fullNameMin' })
+  @IsNotEmpty({ message: 'validation.fullNameRequired' })
   fullName!: string;
 
   @IsOptional()
-  @IsEnum(Gender)
+  @IsEnum(Gender, { message: 'validation.genderInvalid' })
   gender?: Gender;
 
-  @IsOptional()
-  @IsString()
-  phone?: string;
+  @IsString({ message: 'validation.phoneRequired' })
+  @IsNotEmpty({ message: 'validation.phoneRequired' })
+  @Matches(PHONE_REGEX, { message: 'validation.phoneInvalid' })
+  phone!: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({}, { message: 'validation.dateOfBirthInvalid' })
   dateOfBirth?: string;
 
-  @IsString()
+  @IsString({ message: 'validation.roleRequired' })
+  @IsNotEmpty({ message: 'validation.roleRequired' })
   roleId!: string;
 
   @IsOptional()
@@ -43,29 +52,30 @@ export class CreateUserDto {
 
 export class UpdateUserDto {
   @IsOptional()
-  @IsString()
-  @MinLength(2)
+  @IsString({ message: 'validation.fullNameRequired' })
+  @MinLength(2, { message: 'validation.fullNameMin' })
   fullName?: string;
 
   @IsOptional()
-  @IsString()
-  @MinLength(6)
+  @IsString({ message: 'validation.passwordRequired' })
+  @MinLength(6, { message: 'validation.passwordMin' })
   password?: string;
 
   @IsOptional()
-  @IsEnum(Gender)
+  @IsEnum(Gender, { message: 'validation.genderInvalid' })
   gender?: Gender | null;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'validation.phoneInvalid' })
+  @Matches(PHONE_REGEX, { message: 'validation.phoneInvalid' })
   phone?: string | null;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({}, { message: 'validation.dateOfBirthInvalid' })
   dateOfBirth?: string | null;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'validation.roleRequired' })
   roleId?: string;
 
   @IsOptional()

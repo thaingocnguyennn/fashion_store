@@ -99,11 +99,46 @@ export function UserFormModal({
     e.preventDefault();
     setError(null);
 
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+    const phoneRegex = /^[0-9+\s().-]{8,20}$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (trimmedName.length < 2) {
+      setError(t('validationFullName'));
+      return;
+    }
+
+    if (!editingUser && !emailRegex.test(trimmedEmail)) {
+      setError(t('validationEmail'));
+      return;
+    }
+
     if (!editingUser || password.trim() || confirmPassword.trim()) {
+      if (password.length < 6) {
+        setError(t('validationPasswordMin'));
+        return;
+      }
       if (password !== confirmPassword) {
         setError(t('passwordMismatch'));
         return;
       }
+    }
+
+    if (!editingUser && !trimmedPhone) {
+      setError(t('validationPhoneRequired'));
+      return;
+    }
+
+    if (trimmedPhone && !phoneRegex.test(trimmedPhone)) {
+      setError(t('validationPhoneInvalid'));
+      return;
+    }
+
+    if (!roleId) {
+      setError(t('validationRoleRequired'));
+      return;
     }
 
     setSubmitting(true);
@@ -112,9 +147,9 @@ export function UserFormModal({
         await apiClient.patch(
           `/users/${editingUser.id}`,
           {
-            fullName,
+            fullName: trimmedName,
             gender: gender || null,
-            phone: phone || null,
+            phone: trimmedPhone || null,
             dateOfBirth: dateOfBirth || null,
             roleId,
             isActive,
@@ -126,11 +161,11 @@ export function UserFormModal({
         await apiClient.post(
           '/users',
           {
-            fullName,
-            email,
+            fullName: trimmedName,
+            email: trimmedEmail,
             password,
+            phone: trimmedPhone,
             ...(gender ? { gender } : {}),
-            ...(phone ? { phone } : {}),
             ...(dateOfBirth ? { dateOfBirth } : {}),
             roleId,
             isActive,
@@ -157,19 +192,22 @@ export function UserFormModal({
           </Button>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="space-y-1">
-              <Label>{t('fullName')}</Label>
+              <Label>
+                {t('fullName')} <span className="text-red-500">*</span>
+              </Label>
               <Input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                minLength={2}
                 required
               />
             </div>
 
             <div className="space-y-1">
-              <Label>{t('email')}</Label>
+              <Label>
+                {t('email')} {!editingUser && <span className="text-red-500">*</span>}
+              </Label>
               <Input
                 type="email"
                 value={email}
@@ -181,24 +219,28 @@ export function UserFormModal({
 
             <div className="space-y-1">
               <Label>
-                {editingUser ? t('newPasswordOptional') : t('password')}
+                {editingUser ? t('newPasswordOptional') : t('password')}{' '}
+                {!editingUser && <span className="text-red-500">*</span>}
               </Label>
               <Input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                minLength={editingUser && !password ? undefined : 6}
                 required={!editingUser}
               />
             </div>
 
             <div className="space-y-1">
-              <Label>{t('confirmPassword')}</Label>
+              <Label>
+                {t('confirmPassword')}{' '}
+                {(!editingUser || Boolean(password)) && (
+                  <span className="text-red-500">*</span>
+                )}
+              </Label>
               <Input
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                minLength={editingUser && !password ? undefined : 6}
                 required={!editingUser || Boolean(password)}
               />
             </div>
@@ -229,11 +271,14 @@ export function UserFormModal({
             </div>
 
             <div className="space-y-1">
-              <Label>{t('phone')}</Label>
+              <Label>
+                {t('phone')} {!editingUser && <span className="text-red-500">*</span>}
+              </Label>
               <Input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+                required={!editingUser}
               />
             </div>
 
