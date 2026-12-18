@@ -121,6 +121,10 @@ const VALIDATION_MESSAGES: Record<string, Record<SupportedLocale, string>> = {
     vi: 'Trạng thái đơn hàng không hợp lệ.',
     en: 'Invalid order status.',
   },
+  'validation.resetTokenRequired': {
+    vi: 'Liên kết đặt lại mật khẩu không hợp lệ.',
+    en: 'Password reset token is required.',
+  },
 };
 
 @Catch(BadRequestException)

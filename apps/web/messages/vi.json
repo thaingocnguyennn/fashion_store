@@ -128,7 +128,22 @@
     "hasAccount": "Đã có tài khoản?",
     "backToStore": "Về trang chủ",
     "adminOnlyError": "Tài khoản khách hàng không có quyền truy cập trang quản trị.",
-    "connectionError": "Không thể kết nối đến máy chủ. Vui lòng thử lại sau."
+    "connectionError": "Không thể kết nối đến máy chủ. Vui lòng thử lại sau.",
+    "forgotPasswordLink": "Quên mật khẩu?",
+    "forgotTitle": "Quên mật khẩu",
+    "forgotSubtitle": "Nhập email đăng ký tài khoản để nhận liên kết đặt lại mật khẩu",
+    "sendResetLink": "Gửi liên kết đặt lại",
+    "sendingResetLink": "Đang gửi...",
+    "backToLogin": "Quay lại đăng nhập",
+    "resetTitle": "Đặt lại mật khẩu",
+    "resetSubtitle": "Nhập mật khẩu mới cho tài khoản của bạn",
+    "newPassword": "Mật khẩu mới",
+    "confirmNewPassword": "Nhập lại mật khẩu mới",
+    "resetSubmit": "Xác nhận đặt lại mật khẩu",
+    "resetting": "Đang cập nhật...",
+    "resetInvalidToken": "Liên kết đặt lại mật khẩu thiếu hoặc không hợp lệ.",
+    "goToCustomerLogin": "Đăng nhập Khách hàng",
+    "goToAdminLogin": "Đăng nhập Quản trị"
   },
   "admin": {
     "nav": {

@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
 import {
   ROLE_CODES,
   type PermissionCode,
@@ -16,8 +17,13 @@ import {
 } from '@fashion-store/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import type { LoginDto } from './dto/login.dto';
+import type {
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto/password-reset.dto';
 import type { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
 import type { RegisterDto } from './dto/register.dto';
+import { MailService } from './mail.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import type { AuthUser, JwtPayload } from './types/auth-user.type';
 
@@ -27,6 +33,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {}
 
   async login(dto: LoginDto, locale: SupportedLocale = 'vi') {
@@ -239,6 +246,114 @@ export class AuthService {
         locale === 'en'
           ? 'Password changed successfully.'
           : 'Đổi mật khẩu thành công.',
+    };
+  }
+
+  async forgotPassword(
+    dto: ForgotPasswordDto,
+    locale: SupportedLocale = 'vi',
+  ) {
+    const email = dto.email.toLowerCase().trim();
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    const genericResponse = {
+      message:
+        locale === 'en'
+          ? 'If an active account exists with that email, we have sent a password reset link.'
+          : 'Nếu email tồn tại và đang hoạt động, chúng tôi đã gửi liên kết đặt lại mật khẩu.',
+    };
+
+    if (!user || !user.isActive) {
+      return genericResponse;
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(rawToken)
+      .digest('hex');
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    await this.prisma.$transaction([
+      this.prisma.passwordResetToken.deleteMany({
+        where: { userId: user.id, usedAt: null },
+      }),
+      this.prisma.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      }),
+    ]);
+
+    const frontendBase =
+      this.configService.get<string>('FRONTEND_URL')?.trim() ||
+      this.configService
+        .get<string>('CORS_ORIGIN')
+        ?.split(',')[0]
+        ?.trim() ||
+      'http://localhost:3000';
+
+    const resetUrl = `${frontendBase.replace(/\/$/, '')}/${locale}/reset-password?token=${rawToken}`;
+
+    await this.mailService.sendPasswordResetEmail({
+      to: user.email,
+      fullName: user.fullName,
+      resetUrl,
+      locale,
+    });
+
+    return genericResponse;
+  }
+
+  async resetPassword(
+    dto: ResetPasswordDto,
+    locale: SupportedLocale = 'vi',
+  ) {
+    const tokenHash = crypto
+      .createHash('sha256')
+      .update(dto.token.trim())
+      .digest('hex');
+
+    const record = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+
+    if (
+      !record ||
+      record.usedAt !== null ||
+      record.expiresAt < new Date() ||
+      !record.user.isActive
+    ) {
+      throw new BadRequestException(
+        locale === 'en'
+          ? 'The password reset link is invalid or has expired.'
+          : 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.',
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: record.userId },
+        data: { passwordHash },
+      }),
+      this.prisma.passwordResetToken.update({
+        where: { id: record.id },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+
+    JwtStrategy.invalidateUser(record.userId);
+
+    return {
+      message:
+        locale === 'en'
+          ? 'Your password has been reset successfully. You can now sign in.'
+          : 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay bây giờ.',
     };
   }
 

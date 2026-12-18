@@ -16,6 +16,7 @@ import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { LoginDto } from './dto/login.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { ChangePasswordDto, UpdateProfileDto } from './dto/profile.dto';
 import { RegisterDto } from './dto/register.dto';
 import type { AuthUser } from './types/auth-user.type';
@@ -112,6 +113,26 @@ export class AuthController {
     @CurrentLocale() locale: SupportedLocale,
   ) {
     return this.authService.changePassword(userId, dto, locale);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+    @CurrentLocale() locale: SupportedLocale,
+  ) {
+    return this.authService.forgotPassword(dto, locale);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @CurrentLocale() locale: SupportedLocale,
+  ) {
+    return this.authService.resetPassword(dto, locale);
   }
 
   private setAuthCookies(

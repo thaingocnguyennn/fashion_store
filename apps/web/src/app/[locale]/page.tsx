@@ -82,6 +82,7 @@ export default function StorefrontHomePage() {
   });
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [selectedMaterialId, setSelectedMaterialId] = useState<string>('');
   const [selectedColorId, setSelectedColorId] = useState<string>('');
@@ -121,6 +122,7 @@ export default function StorefrontHomePage() {
 
   const loadProducts = useCallback(async () => {
     setLoadingProducts(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams();
       if (selectedCategoryId) params.set('categoryId', selectedCategoryId);
@@ -145,6 +147,7 @@ export default function StorefrontHomePage() {
       setProducts(res.items);
     } catch {
       setProducts([]);
+      setLoadError(true);
     } finally {
       setLoadingProducts(false);
     }
@@ -509,6 +512,17 @@ export default function StorefrontHomePage() {
                 <div className="h-4 w-1/3 animate-pulse rounded bg-[#EAE6DC]" />
               </div>
             ))}
+          </div>
+        ) : loadError ? (
+          <div className="py-20 text-center">
+            <p className="text-sm text-rose-700">{tAuth('connectionError')}</p>
+            <button
+              type="button"
+              onClick={loadProducts}
+              className="mt-4 rounded-full border border-[#0E0E0E] px-5 py-2 text-xs font-medium uppercase tracking-wider hover:bg-[#0E0E0E] hover:text-[#F7F5F0]"
+            >
+              Retry
+            </button>
           </div>
         ) : products.length === 0 ? (
           <p className="py-20 text-center text-sm text-[#6F6C65]">

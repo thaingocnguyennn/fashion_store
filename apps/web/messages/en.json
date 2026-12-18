@@ -128,7 +128,22 @@
     "hasAccount": "Already have an account?",
     "backToStore": "Back to store",
     "adminOnlyError": "Customer accounts cannot access the admin portal.",
-    "connectionError": "Unable to connect to the server. Please try again later."
+    "connectionError": "Unable to connect to the server. Please try again later.",
+    "forgotPasswordLink": "Forgot password?",
+    "forgotTitle": "Forgot Password",
+    "forgotSubtitle": "Enter your account email address to receive a password reset link",
+    "sendResetLink": "Send Reset Link",
+    "sendingResetLink": "Sending...",
+    "backToLogin": "Back to Sign In",
+    "resetTitle": "Reset Password",
+    "resetSubtitle": "Enter a new password for your account",
+    "newPassword": "New Password",
+    "confirmNewPassword": "Confirm New Password",
+    "resetSubmit": "Reset Password",
+    "resetting": "Updating...",
+    "resetInvalidToken": "The password reset link is missing or invalid.",
+    "goToCustomerLogin": "Customer Sign In",
+    "goToAdminLogin": "Admin Sign In"
   },
   "admin": {
     "nav": {

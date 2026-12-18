@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { ROLE_CODES, type SupportedLocale } from '@fashion-store/shared';
@@ -86,7 +87,15 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">{t('password')}</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">{t('password')}</Label>
+                <Link
+                  href={`/${locale}/forgot-password`}
+                  className="text-xs text-neutral-600 underline hover:text-neutral-900"
+                >
+                  {t('forgotPasswordLink')}
+                </Link>
+              </div>
               <Input
                 id="password"
                 type="password"
