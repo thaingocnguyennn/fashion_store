@@ -119,3 +119,29 @@ export class UpdateSizeDto {
   @Min(0)
   sortOrder?: number;
 }
+
+export class MaterialTranslationDto {
+  @IsEnum(Locale)
+  locale!: Locale;
+
+  @IsString()
+  name!: string;
+}
+
+export class CreateMaterialDto {
+  @IsString()
+  code!: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => MaterialTranslationDto)
+  translations!: MaterialTranslationDto[];
+}
+
+export class UpdateMaterialDto {
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => MaterialTranslationDto)
+  translations?: MaterialTranslationDto[];
+}

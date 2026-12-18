@@ -20,6 +20,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     JwtStrategy.userCache.delete(userId);
   }
 
+  static clearAll() {
+    JwtStrategy.userCache.clear();
+  }
+
   constructor(
     configService: ConfigService,
     private readonly prisma: PrismaService,

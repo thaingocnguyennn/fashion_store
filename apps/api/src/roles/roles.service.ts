@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UpdateRolePermissionsDto } from './dto/role.dto';
 
@@ -43,6 +44,8 @@ export class RolesService {
         });
       }
     });
+
+    JwtStrategy.clearAll();
 
     return this.prisma.role.findUnique({
       where: { id: roleId },

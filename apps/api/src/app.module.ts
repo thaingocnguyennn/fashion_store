@@ -10,6 +10,7 @@ import { MediaModule } from './media/media.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
 import { RolesModule } from './roles/roles.module';
+import { StoreModule } from './store/store.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -25,6 +26,7 @@ import { UsersModule } from './users/users.module';
     MasterDataModule,
     ProductsModule,
     MediaModule,
+    StoreModule,
   ],
   controllers: [AppController],
   providers: [

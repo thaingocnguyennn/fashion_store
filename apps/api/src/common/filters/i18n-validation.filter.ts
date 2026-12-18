@@ -61,6 +61,42 @@ const VALIDATION_MESSAGES: Record<string, Record<SupportedLocale, string>> = {
     vi: 'Ngày sinh không đúng định dạng.',
     en: 'Invalid date of birth.',
   },
+  'validation.productCodeRequired': {
+    vi: 'Vui lòng nhập mã sản phẩm.',
+    en: 'Product code is required.',
+  },
+  'validation.basePriceMin': {
+    vi: 'Giá cơ bản phải lớn hơn hoặc bằng 0.',
+    en: 'Base price must be greater than or equal to 0.',
+  },
+  'validation.categoryRequired': {
+    vi: 'Vui lòng chọn danh mục.',
+    en: 'Category is required.',
+  },
+  'validation.skuRequired': {
+    vi: 'Vui lòng nhập mã SKU cho biến thể.',
+    en: 'Variant SKU is required.',
+  },
+  'validation.stockMin': {
+    vi: 'Số lượng tồn kho phải lớn hơn hoặc bằng 0.',
+    en: 'Stock quantity must be greater than or equal to 0.',
+  },
+  'validation.hexColorInvalid': {
+    vi: 'Mã màu Hex phải có định dạng #RRGGBB.',
+    en: 'Hex color must be in #RRGGBB format.',
+  },
+  'validation.variantsRequired': {
+    vi: 'Vui lòng thêm ít nhất 1 biến thể (Màu × Size).',
+    en: 'At least one variant (Color × Size) is required.',
+  },
+  'validation.productNameRequired': {
+    vi: 'Vui lòng nhập tên sản phẩm.',
+    en: 'Product name is required.',
+  },
+  'validation.productSlugRequired': {
+    vi: 'Vui lòng nhập slug sản phẩm.',
+    en: 'Product slug is required.',
+  },
 };
 
 @Catch(BadRequestException)

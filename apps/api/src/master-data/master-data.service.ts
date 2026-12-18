@@ -8,9 +8,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import type {
   CreateCategoryDto,
   CreateColorDto,
+  CreateMaterialDto,
   CreateSizeDto,
   UpdateCategoryDto,
   UpdateColorDto,
+  UpdateMaterialDto,
   UpdateSizeDto,
 } from './dto/master-data.dto';
 
@@ -221,5 +223,77 @@ export class MasterDataService {
     }
 
     return this.prisma.size.delete({ where: { id } });
+  }
+
+  // ==================== MATERIALS ====================
+
+  async findAllMaterials(locale?: SupportedLocale) {
+    const materials = await this.prisma.material.findMany({
+      include: { translations: true },
+      orderBy: { code: 'asc' },
+    });
+
+    return materials.map((mat) => ({
+      ...mat,
+      localizedName:
+        mat.translations.find((t) => t.locale === locale)?.name ??
+        mat.translations[0]?.name ??
+        mat.code,
+    }));
+  }
+
+  async createMaterial(dto: CreateMaterialDto) {
+    const code = dto.code.toUpperCase().trim();
+    const existing = await this.prisma.material.findUnique({ where: { code } });
+    if (existing) {
+      throw new ConflictException('Material code already exists');
+    }
+
+    return this.prisma.material.create({
+      data: {
+        code,
+        translations: { create: dto.translations },
+      },
+      include: { translations: true },
+    });
+  }
+
+  async updateMaterial(id: string, dto: UpdateMaterialDto) {
+    const existing = await this.prisma.material.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('Material not found');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.translations) {
+        for (const t of dto.translations) {
+          await tx.materialTranslation.upsert({
+            where: { materialId_locale: { materialId: id, locale: t.locale } },
+            update: { name: t.name },
+            create: { materialId: id, locale: t.locale, name: t.name },
+          });
+        }
+      }
+
+      return tx.material.findUnique({
+        where: { id },
+        include: { translations: true },
+      });
+    });
+  }
+
+  async deleteMaterial(id: string) {
+    const existing = await this.prisma.material.findUnique({
+      where: { id },
+      include: { _count: { select: { products: true } } },
+    });
+    if (!existing) {
+      throw new NotFoundException('Material not found');
+    }
+    if (existing._count.products > 0) {
+      throw new ConflictException('Cannot delete material used by products');
+    }
+
+    return this.prisma.material.delete({ where: { id } });
   }
 }

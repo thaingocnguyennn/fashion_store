@@ -4,7 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import type { SupportedLocale } from '@fashion-store/shared';
+import {
+  EMAIL_REGEX,
+  PHONE_REGEX,
+  type SupportedLocale,
+} from '@fashion-store/shared';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,15 +42,13 @@ export default function CustomerRegisterPage() {
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
     const trimmedPhone = phone.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const phoneRegex = /^[0-9+\s().-]{8,20}$/;
 
     if (trimmedName.length < 2) {
       setError(t('validationFullName'));
       return;
     }
 
-    if (!emailRegex.test(trimmedEmail)) {
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
       setError(t('validationEmail'));
       return;
     }
@@ -56,7 +58,7 @@ export default function CustomerRegisterPage() {
       return;
     }
 
-    if (!phoneRegex.test(trimmedPhone)) {
+    if (!PHONE_REGEX.test(trimmedPhone)) {
       setError(t('validationPhoneInvalid'));
       return;
     }

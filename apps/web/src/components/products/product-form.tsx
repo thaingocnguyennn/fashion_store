@@ -14,6 +14,13 @@ import { ApiError, apiClient } from '@/lib/api';
 interface CategoryOption {
   id: string;
   localizedName: string;
+  translations: { locale: 'vi' | 'en'; name: string; slug: string }[];
+}
+
+interface MaterialOption {
+  id: string;
+  code: string;
+  localizedName: string;
 }
 
 interface ColorOption {
@@ -52,6 +59,7 @@ export interface ProductInitialData {
   basePrice: string | number;
   status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
   categoryId: string;
+  materialId?: string | null;
   translations: {
     locale: 'vi' | 'en';
     name: string;
@@ -87,6 +95,7 @@ export function ProductForm({
   const router = useRouter();
 
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [materials, setMaterials] = useState<MaterialOption[]>([]);
   const [colors, setColors] = useState<ColorOption[]>([]);
   const [sizes, setSizes] = useState<SizeOption[]>([]);
 
@@ -95,6 +104,7 @@ export function ProductForm({
 
   const [code, setCode] = useState(initialData?.code ?? '');
   const [categoryId, setCategoryId] = useState(initialData?.categoryId ?? '');
+  const [materialId, setMaterialId] = useState(initialData?.materialId ?? '');
   const [basePrice, setBasePrice] = useState(
     initialData ? String(initialData.basePrice) : '0',
   );
@@ -104,13 +114,12 @@ export function ProductForm({
 
   const [nameVi, setNameVi] = useState(viTrans?.name ?? '');
   const [slugVi, setSlugVi] = useState(viTrans?.slug ?? '');
-  const [materialVi, setMaterialVi] = useState(viTrans?.material ?? '');
   const [descVi, setDescVi] = useState(viTrans?.description ?? '');
 
   const [nameEn, setNameEn] = useState(enTrans?.name ?? '');
   const [slugEn, setSlugEn] = useState(enTrans?.slug ?? '');
-  const [materialEn, setMaterialEn] = useState(enTrans?.material ?? '');
   const [descEn, setDescEn] = useState(enTrans?.description ?? '');
+  const [bulkStock, setBulkStock] = useState('');
 
   const [selectedColorIds, setSelectedColorIds] = useState<string[]>(() =>
     Array.from(new Set(initialData?.variants.map((v) => v.colorId) ?? [])),
@@ -146,19 +155,31 @@ export function ProductForm({
   useEffect(() => {
     Promise.all([
       apiClient.get<CategoryOption[]>('/master-data/categories', locale),
+      apiClient.get<MaterialOption[]>('/master-data/materials', locale),
       apiClient.get<ColorOption[]>('/master-data/colors', locale),
       apiClient.get<SizeOption[]>('/master-data/sizes', locale),
     ])
-      .then(([cats, cols, szs]) => {
+      .then(([cats, mats, cols, szs]) => {
         setCategories(cats);
+        setMaterials(mats);
         setColors(cols);
         setSizes(szs);
-        setCategoryId((prev) => prev || (cats[0]?.id ?? ''));
+        if (cats.length > 0) {
+          setCategoryId((prev) => prev || cats[0].id);
+          const defaultCat =
+            cats.find((c) => c.id === initialData?.categoryId) ?? cats[0];
+          const defaultViSlug =
+            defaultCat.translations.find((tr) => tr.locale === 'vi')?.slug ?? '';
+          const defaultEnSlug =
+            defaultCat.translations.find((tr) => tr.locale === 'en')?.slug ?? '';
+          setSlugVi((prev) => prev || defaultViSlug);
+          setSlugEn((prev) => prev || defaultEnSlug);
+        }
       })
       .catch((err) => {
         setError(err instanceof ApiError ? err.message : 'Failed to load options');
       });
-  }, [locale]);
+  }, [locale, initialData?.categoryId]);
 
   const toggleId = (list: string[], id: string, setter: (v: string[]) => void) => {
     setter(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -211,9 +232,56 @@ export function ProductForm({
     );
   };
 
+  const removeVariantRow = (index: number) => {
+    setVariants((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleApplyBulkStock = () => {
+    const qty = Math.max(0, Math.floor(Number(bulkStock) || 0));
+    setVariants((prev) => prev.map((row) => ({ ...row, stock: qty })));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!initialData && !code.trim()) {
+      setError(t('validationCodeRequired'));
+      return;
+    }
+    if (!categoryId) {
+      setError(t('validationCategoryRequired'));
+      return;
+    }
+    if (Number.isNaN(Number(basePrice)) || Number(basePrice) < 0) {
+      setError(t('validationBasePrice'));
+      return;
+    }
+    if (!nameVi.trim()) {
+      setError(t('validationNameViRequired'));
+      return;
+    }
+    if (!slugVi.trim()) {
+      setError(t('validationSlugViRequired'));
+      return;
+    }
+    if (!nameEn.trim()) {
+      setError(t('validationNameEnRequired'));
+      return;
+    }
+    if (!slugEn.trim()) {
+      setError(t('validationSlugEnRequired'));
+      return;
+    }
+    if (variants.length === 0) {
+      setError(t('validationVariantsRequired'));
+      return;
+    }
+    if (variants.some((v) => !v.sku.trim())) {
+      setError(t('validationSkuRequired'));
+      return;
+    }
+
     setSaving(true);
 
     const payload = {
@@ -221,19 +289,18 @@ export function ProductForm({
       basePrice: Number(basePrice),
       status,
       categoryId,
+      materialId: materialId || null,
       translations: [
         {
           locale: 'vi',
           name: nameVi,
           slug: slugVi,
-          material: materialVi || undefined,
           description: descVi || undefined,
         },
         {
           locale: 'en',
           name: nameEn,
           slug: slugEn,
-          material: materialEn || undefined,
           description: descEn || undefined,
         },
       ],
@@ -302,8 +369,34 @@ export function ProductForm({
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const viSlugOptions = Array.from(
+    new Set(
+      categories
+        .map((c) => c.translations.find((tr) => tr.locale === 'vi')?.slug)
+        .filter((s): s is string => Boolean(s)),
+    ),
+  );
+  const enSlugOptions = Array.from(
+    new Set(
+      categories
+        .map((c) => c.translations.find((tr) => tr.locale === 'en')?.slug)
+        .filter((s): s is string => Boolean(s)),
+    ),
+  );
+
+  const handleCategoryChange = (nextCategoryId: string) => {
+    setCategoryId(nextCategoryId);
+    const cat = categories.find((c) => c.id === nextCategoryId);
+    if (cat && !initialData) {
+      const viSlug = cat.translations.find((tr) => tr.locale === 'vi')?.slug;
+      const enSlug = cat.translations.find((tr) => tr.locale === 'en')?.slug;
+      if (viSlug) setSlugVi(viSlug);
+      if (enSlug) setSlugEn(enSlug);
+    }
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       {error && (
         <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
           {error}
@@ -314,7 +407,7 @@ export function ProductForm({
         <CardHeader>
           <CardTitle>{t('generalInfo')}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-4">
+        <CardContent className="grid gap-4 md:grid-cols-5">
           <div className="space-y-1">
             <Label>{t('code')}</Label>
             <Input
@@ -329,13 +422,28 @@ export function ProductForm({
             <Label>{t('category')}</Label>
             <select
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
+              onChange={(e) => handleCategoryChange(e.target.value)}
               className="flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm"
               required
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.localizedName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <Label>{t('material')}</Label>
+            <select
+              value={materialId}
+              onChange={(e) => setMaterialId(e.target.value)}
+              className="flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm"
+            >
+              <option value="">{t('selectMaterial')}</option>
+              {materials.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.localizedName} ({m.code})
                 </option>
               ))}
             </select>
@@ -374,7 +482,7 @@ export function ProductForm({
         <CardContent className="grid gap-6 md:grid-cols-2">
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label>{t('nameVi')}</Label>
+              <Label>{t('nameVi')} <span className="text-red-500">*</span></Label>
               <Input
                 value={nameVi}
                 onChange={(e) => setNameVi(e.target.value)}
@@ -382,19 +490,19 @@ export function ProductForm({
               />
             </div>
             <div className="space-y-1">
-              <Label>{t('slugVi')}</Label>
-              <Input
+              <Label>{t('slugVi')} <span className="text-red-500">*</span></Label>
+              <select
                 value={slugVi}
                 onChange={(e) => setSlugVi(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm"
                 required
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>{t('materialVi')}</Label>
-              <Input
-                value={materialVi}
-                onChange={(e) => setMaterialVi(e.target.value)}
-              />
+              >
+                {viSlugOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="space-y-1">
               <Label>{t('descVi')}</Label>
@@ -409,7 +517,7 @@ export function ProductForm({
 
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label>{t('nameEn')}</Label>
+              <Label>{t('nameEn')} <span className="text-red-500">*</span></Label>
               <Input
                 value={nameEn}
                 onChange={(e) => setNameEn(e.target.value)}
@@ -417,19 +525,19 @@ export function ProductForm({
               />
             </div>
             <div className="space-y-1">
-              <Label>{t('slugEn')}</Label>
-              <Input
+              <Label>{t('slugEn')} <span className="text-red-500">*</span></Label>
+              <select
                 value={slugEn}
                 onChange={(e) => setSlugEn(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm"
                 required
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>{t('materialEn')}</Label>
-              <Input
-                value={materialEn}
-                onChange={(e) => setMaterialEn(e.target.value)}
-              />
+              >
+                {enSlugOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="space-y-1">
               <Label>{t('descEn')}</Label>
@@ -577,16 +685,39 @@ export function ProductForm({
             </div>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleGenerateMatrix}
-            disabled={
-              selectedColorIds.length === 0 || selectedSizeIds.length === 0
-            }
-          >
-            {t('generateMatrix')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleGenerateMatrix}
+              disabled={
+                selectedColorIds.length === 0 || selectedSizeIds.length === 0
+              }
+            >
+              {t('generateMatrix')}
+            </Button>
+
+            {variants.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  min="0"
+                  value={bulkStock}
+                  onChange={(e) => setBulkStock(e.target.value)}
+                  placeholder={t('bulkStockPlaceholder')}
+                  className="h-9 w-36"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleApplyBulkStock}
+                >
+                  {t('applyBulkStock')}
+                </Button>
+              </div>
+            )}
+          </div>
 
           {variants.length > 0 && (
             <div className="overflow-x-auto">
@@ -597,7 +728,8 @@ export function ProductForm({
                     <th className="py-2 pr-3">{t('size')}</th>
                     <th className="py-2 pr-3">{t('sku')}</th>
                     <th className="py-2 pr-3">{t('priceOverride')}</th>
-                    <th className="py-2">{t('stock')}</th>
+                    <th className="py-2 pr-3">{t('stock')}</th>
+                    <th className="py-2">{tCommon('actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200">
@@ -633,7 +765,7 @@ export function ProductForm({
                           placeholder={basePrice}
                         />
                       </td>
-                      <td className="py-2">
+                      <td className="py-2 pr-3">
                         <Input
                           type="number"
                           min="0"
@@ -645,6 +777,17 @@ export function ProductForm({
                           }
                           required
                         />
+                      </td>
+                      <td className="py-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          title={t('removeVariant')}
+                          onClick={() => removeVariantRow(idx)}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
                       </td>
                     </tr>
                   ))}

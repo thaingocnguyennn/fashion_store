@@ -13,9 +13,11 @@ import { CurrentLocale } from '../common/decorators/current-locale.decorator';
 import {
   CreateCategoryDto,
   CreateColorDto,
+  CreateMaterialDto,
   CreateSizeDto,
   UpdateCategoryDto,
   UpdateColorDto,
+  UpdateMaterialDto,
   UpdateSizeDto,
 } from './dto/master-data.dto';
 import { MasterDataService } from './master-data.service';
@@ -100,5 +102,31 @@ export class MasterDataController {
   @RequirePermissions(PERMISSIONS.MASTER_DATA_MANAGE)
   deleteSize(@Param('id') id: string) {
     return this.masterDataService.deleteSize(id);
+  }
+
+  // ==================== MATERIALS ====================
+
+  @Get('materials')
+  @RequirePermissions(PERMISSIONS.PRODUCT_READ)
+  findAllMaterials(@CurrentLocale() locale: SupportedLocale) {
+    return this.masterDataService.findAllMaterials(locale);
+  }
+
+  @Post('materials')
+  @RequirePermissions(PERMISSIONS.MASTER_DATA_MANAGE)
+  createMaterial(@Body() dto: CreateMaterialDto) {
+    return this.masterDataService.createMaterial(dto);
+  }
+
+  @Patch('materials/:id')
+  @RequirePermissions(PERMISSIONS.MASTER_DATA_MANAGE)
+  updateMaterial(@Param('id') id: string, @Body() dto: UpdateMaterialDto) {
+    return this.masterDataService.updateMaterial(id, dto);
+  }
+
+  @Delete('materials/:id')
+  @RequirePermissions(PERMISSIONS.MASTER_DATA_MANAGE)
+  deleteMaterial(@Param('id') id: string) {
+    return this.masterDataService.deleteMaterial(id);
   }
 }

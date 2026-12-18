@@ -1,9 +1,11 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -16,10 +18,12 @@ export class ProductTranslationDto {
   @IsEnum(Locale)
   locale!: Locale;
 
-  @IsString()
+  @IsString({ message: 'validation.productNameRequired' })
+  @IsNotEmpty({ message: 'validation.productNameRequired' })
   name!: string;
 
-  @IsString()
+  @IsString({ message: 'validation.productSlugRequired' })
+  @IsNotEmpty({ message: 'validation.productSlugRequired' })
   slug!: string;
 
   @IsOptional()
@@ -38,11 +42,12 @@ export class ProductVariantInputDto {
   @IsString()
   sizeId!: string;
 
-  @IsString()
+  @IsString({ message: 'validation.skuRequired' })
+  @IsNotEmpty({ message: 'validation.skuRequired' })
   sku!: string;
 
   @IsInt()
-  @Min(0)
+  @Min(0, { message: 'validation.stockMin' })
   stock!: number;
 
   @IsOptional()
@@ -79,26 +84,34 @@ export class ProductImageInputDto {
 }
 
 export class CreateProductDto {
-  @IsString()
+  @IsString({ message: 'validation.productCodeRequired' })
+  @IsNotEmpty({ message: 'validation.productCodeRequired' })
   code!: string;
 
   @IsNumber()
-  @Min(0)
+  @Min(0, { message: 'validation.basePriceMin' })
   basePrice!: number;
 
   @IsOptional()
   @IsEnum(ProductStatus)
   status?: ProductStatus;
 
-  @IsString()
+  @IsString({ message: 'validation.categoryRequired' })
+  @IsNotEmpty({ message: 'validation.categoryRequired' })
   categoryId!: string;
 
+  @IsOptional()
+  @IsString()
+  materialId?: string;
+
   @IsArray()
+  @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => ProductTranslationDto)
   translations!: ProductTranslationDto[];
 
   @IsArray()
+  @ArrayMinSize(1, { message: 'validation.variantsRequired' })
   @ValidateNested({ each: true })
   @Type(() => ProductVariantInputDto)
   variants!: ProductVariantInputDto[];
@@ -125,6 +138,10 @@ export class UpdateProductDto {
   categoryId?: string;
 
   @IsOptional()
+  @IsString()
+  materialId?: string | null;
+
+  @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ProductTranslationDto)
@@ -132,6 +149,7 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsArray()
+  @ArrayMinSize(1, { message: 'validation.variantsRequired' })
   @ValidateNested({ each: true })
   @Type(() => ProductVariantInputDto)
   variants?: ProductVariantInputDto[];
@@ -157,6 +175,10 @@ export class QueryProductsDto {
   @IsOptional()
   @IsString()
   categoryId?: string;
+
+  @IsOptional()
+  @IsString()
+  materialId?: string | null;
 
   @IsOptional()
   @IsEnum(ProductStatus)

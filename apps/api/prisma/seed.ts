@@ -61,6 +61,14 @@ const SAMPLE_COLORS = [
   { code: 'WHT', hexCode: '#FFFFFF', vi: 'Trắng', en: 'White' },
   { code: 'NVY', hexCode: '#1E293B', vi: 'Xanh Navy', en: 'Navy' },
   { code: 'BGE', hexCode: '#E5D3B3', vi: 'Be', en: 'Beige' },
+  { code: 'GRY', hexCode: '#6B7280', vi: 'Xám', en: 'Grey' },
+  { code: 'RED', hexCode: '#DC2626', vi: 'Đỏ', en: 'Red' },
+  { code: 'BLU', hexCode: '#2563EB', vi: 'Xanh dương', en: 'Blue' },
+  { code: 'GRN', hexCode: '#16A34A', vi: 'Xanh lá', en: 'Green' },
+  { code: 'ORG', hexCode: '#F97316', vi: 'Cam', en: 'Orange' },
+  { code: 'YLW', hexCode: '#EAB308', vi: 'Vàng', en: 'Yellow' },
+  { code: 'PRP', hexCode: '#9333EA', vi: 'Tím', en: 'Purple' },
+  { code: 'PNK', hexCode: '#EC4899', vi: 'Hồng', en: 'Pink' },
 ];
 
 const SAMPLE_SIZES = [
@@ -70,6 +78,25 @@ const SAMPLE_SIZES = [
   { code: 'L', sortOrder: 4 },
   { code: 'XL', sortOrder: 5 },
   { code: '2XL', sortOrder: 6 },
+];
+
+const SAMPLE_CATEGORIES = [
+  { sortOrder: 1, vi: 'Áo thun', viSlug: 'ao-thun', en: 'T-Shirts', enSlug: 't-shirts' },
+  { sortOrder: 2, vi: 'Áo Polo', viSlug: 'ao-polo', en: 'Polo Shirts', enSlug: 'polo-shirts' },
+  { sortOrder: 3, vi: 'Áo sơ mi', viSlug: 'ao-so-mi', en: 'Shirts', enSlug: 'shirts' },
+  { sortOrder: 4, vi: 'Áo khoác', viSlug: 'ao-khoac', en: 'Jackets', enSlug: 'jackets' },
+  { sortOrder: 5, vi: 'Quần Jean', viSlug: 'quan-jean', en: 'Jeans', enSlug: 'jeans' },
+  { sortOrder: 6, vi: 'Quần Tây', viSlug: 'quan-tay', en: 'Trousers', enSlug: 'trousers' },
+  { sortOrder: 7, vi: 'Váy', viSlug: 'vay', en: 'Dresses', enSlug: 'dresses' },
+];
+
+const SAMPLE_MATERIALS = [
+  { code: 'COTTON', vi: 'Vải Cotton', en: 'Cotton' },
+  { code: 'LINEN', vi: 'Vải Lanh', en: 'Linen' },
+  { code: 'POLY', vi: 'Polyester', en: 'Polyester' },
+  { code: 'DENIM', vi: 'Vải Jean (Denim)', en: 'Denim' },
+  { code: 'WOOL', vi: 'Len', en: 'Wool' },
+  { code: 'SILK', vi: 'Lụa', en: 'Silk' },
 ];
 
 async function main() {
@@ -164,6 +191,53 @@ async function main() {
       where: { code: s.code },
       update: { sortOrder: s.sortOrder },
       create: s,
+    });
+  }
+
+  console.log('Seeding sample categories & materials...');
+  for (const cat of SAMPLE_CATEGORIES) {
+    const existingTrans = await prisma.categoryTranslation.findUnique({
+      where: { locale_slug: { locale: Locale.vi, slug: cat.viSlug } },
+      select: { categoryId: true },
+    });
+
+    if (existingTrans) {
+      await prisma.category.update({
+        where: { id: existingTrans.categoryId },
+        data: { sortOrder: cat.sortOrder },
+      });
+    } else {
+      await prisma.category.create({
+        data: {
+          sortOrder: cat.sortOrder,
+          translations: {
+            create: [
+              { locale: Locale.vi, name: cat.vi, slug: cat.viSlug },
+              { locale: Locale.en, name: cat.en, slug: cat.enSlug },
+            ],
+          },
+        },
+      });
+    }
+  }
+
+  for (const mat of SAMPLE_MATERIALS) {
+    const material = await prisma.material.upsert({
+      where: { code: mat.code },
+      update: {},
+      create: { code: mat.code },
+    });
+
+    await prisma.materialTranslation.upsert({
+      where: { materialId_locale: { materialId: material.id, locale: Locale.vi } },
+      update: { name: mat.vi },
+      create: { materialId: material.id, locale: Locale.vi, name: mat.vi },
+    });
+
+    await prisma.materialTranslation.upsert({
+      where: { materialId_locale: { materialId: material.id, locale: Locale.en } },
+      update: { name: mat.en },
+      create: { materialId: material.id, locale: Locale.en, name: mat.en },
     });
   }
 

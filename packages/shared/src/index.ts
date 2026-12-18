@@ -2,6 +2,9 @@ export const SUPPORTED_LOCALES = ['vi', 'en'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: SupportedLocale = 'vi';
 
+export const PHONE_REGEX = /^[0-9+\s().-]{8,20}$/;
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const PERMISSIONS = {
   // Users & RBAC
   USER_READ: 'user:read',

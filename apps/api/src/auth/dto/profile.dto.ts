@@ -1,4 +1,5 @@
 import { Gender } from '@prisma/client';
+import { PHONE_REGEX } from '@fashion-store/shared';
 import {
   IsDateString,
   IsEnum,
@@ -8,8 +9,6 @@ import {
   Matches,
   MinLength,
 } from 'class-validator';
-
-const PHONE_REGEX = /^[0-9+\s().-]{8,20}$/;
 
 export class UpdateProfileDto {
   @IsString({ message: 'validation.fullNameRequired' })

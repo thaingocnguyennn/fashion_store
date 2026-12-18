@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import type { SupportedLocale } from '@fashion-store/shared';
+import { EMAIL_REGEX, type SupportedLocale } from '@fashion-store/shared';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,9 +33,8 @@ export default function CustomerLoginPage() {
     setError(null);
 
     const trimmedEmail = email.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailRegex.test(trimmedEmail)) {
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
       setError(t('validationEmail'));
       return;
     }

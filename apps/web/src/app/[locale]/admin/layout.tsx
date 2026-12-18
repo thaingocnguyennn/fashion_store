@@ -6,11 +6,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Boxes,
+  FolderTree,
   KeyRound,
+  Layers,
   LayoutDashboard,
   LogOut,
   Package,
   Palette,
+  Ruler,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -28,7 +31,16 @@ import { cn } from '@/lib/utils';
 
 interface NavItem {
   href: string;
-  labelKey: 'dashboard' | 'products' | 'inventory' | 'masterData' | 'users' | 'roles';
+  labelKey:
+    | 'dashboard'
+    | 'products'
+    | 'inventory'
+    | 'categories'
+    | 'colors'
+    | 'sizes'
+    | 'materials'
+    | 'users'
+    | 'roles';
   icon: React.ComponentType<{ className?: string }>;
   requiredPermission?: PermissionCode;
 }
@@ -50,9 +62,27 @@ const NAV_ITEMS: NavItem[] = [
     requiredPermission: PERMISSIONS.INVENTORY_UPDATE,
   },
   {
-    href: '/admin/master-data',
-    labelKey: 'masterData',
+    href: '/admin/categories',
+    labelKey: 'categories',
+    icon: FolderTree,
+    requiredPermission: PERMISSIONS.MASTER_DATA_MANAGE,
+  },
+  {
+    href: '/admin/colors',
+    labelKey: 'colors',
     icon: Palette,
+    requiredPermission: PERMISSIONS.MASTER_DATA_MANAGE,
+  },
+  {
+    href: '/admin/sizes',
+    labelKey: 'sizes',
+    icon: Ruler,
+    requiredPermission: PERMISSIONS.MASTER_DATA_MANAGE,
+  },
+  {
+    href: '/admin/materials',
+    labelKey: 'materials',
+    icon: Layers,
     requiredPermission: PERMISSIONS.MASTER_DATA_MANAGE,
   },
   {

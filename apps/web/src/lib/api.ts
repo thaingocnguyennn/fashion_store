@@ -79,7 +79,12 @@ export const apiClient = {
   delete: <T>(path: string, locale?: SupportedLocale) =>
     request<T>(path, { method: 'DELETE', locale }),
 
-  upload: async (path: string, file: File, locale: SupportedLocale = 'vi') => {
+  upload: async (
+    path: string,
+    file: File,
+    locale: SupportedLocale = 'vi',
+    retry = true,
+  ): Promise<{ url: string; storage: 'supabase' | 'local' }> => {
     const formData = new FormData();
     formData.append('file', file);
 
@@ -91,6 +96,17 @@ export const apiClient = {
       },
       body: formData,
     });
+
+    if (res.status === 401 && retry) {
+      const refreshRes = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (refreshRes.ok) {
+        return apiClient.upload(path, file, locale, false);
+      }
+    }
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));

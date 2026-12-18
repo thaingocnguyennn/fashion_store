@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import type { SupportedLocale } from '@fashion-store/shared';
+import { PHONE_REGEX, type SupportedLocale } from '@fashion-store/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -64,7 +64,6 @@ export function EditProfileSection({
 
     const trimmedName = fullName.trim();
     const trimmedPhone = phone.trim();
-    const phoneRegex = /^[0-9+\s().-]{8,20}$/;
 
     if (trimmedName.length < 2) {
       setError(tAuth('validationFullName'));
@@ -76,7 +75,7 @@ export function EditProfileSection({
       return;
     }
 
-    if (!phoneRegex.test(trimmedPhone)) {
+    if (!PHONE_REGEX.test(trimmedPhone)) {
       setError(tAuth('validationPhoneInvalid'));
       return;
     }

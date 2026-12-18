@@ -10,6 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
+    "prisma:seed-products": "tsx prisma/seed-products.ts",
     "clean": "rimraf dist"
   },
   "prisma": {

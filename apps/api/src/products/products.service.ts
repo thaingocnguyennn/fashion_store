@@ -22,6 +22,7 @@ export class ProductsService {
     const skip = (page - 1) * limit;
 
     const where: Prisma.ProductWhereInput = {
+      deletedAt: null,
       ...(query.categoryId ? { categoryId: query.categoryId } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.search
@@ -49,7 +50,9 @@ export class ProductsService {
         include: {
           translations: true,
           category: { include: { translations: true } },
+          material: { include: { translations: true } },
           variants: {
+            where: { isActive: true },
             include: {
               color: { include: { translations: true } },
               size: true,
@@ -73,12 +76,14 @@ export class ProductsService {
   }
 
   async findOne(id: string, locale: SupportedLocale) {
-    const product = await this.prisma.product.findUnique({
-      where: { id },
+    const product = await this.prisma.product.findFirst({
+      where: { id, deletedAt: null },
       include: {
         translations: true,
         category: { include: { translations: true } },
+        material: { include: { translations: true } },
         variants: {
+          where: { isActive: true },
           include: {
             color: { include: { translations: true } },
             size: true,
@@ -100,8 +105,17 @@ export class ProductsService {
     const code = dto.code.toUpperCase().trim();
     const existing = await this.prisma.product.findUnique({ where: { code } });
     if (existing) {
-      throw new ConflictException('Product code already exists');
+      throw new ConflictException(
+        locale === 'en'
+          ? 'Product code already exists.'
+          : 'Mã sản phẩm đã tồn tại.',
+      );
     }
+
+    await this.validateUniqueConstraints(
+      dto.variants,
+      locale,
+    );
 
     const created = await this.prisma.product.create({
       data: {
@@ -109,6 +123,7 @@ export class ProductsService {
         basePrice: dto.basePrice,
         status: dto.status ?? 'DRAFT',
         categoryId: dto.categoryId,
+        materialId: dto.materialId ?? null,
         translations: {
           create: dto.translations,
         },
@@ -134,7 +149,9 @@ export class ProductsService {
       include: {
         translations: true,
         category: { include: { translations: true } },
+        material: { include: { translations: true } },
         variants: {
+          where: { isActive: true },
           include: {
             color: { include: { translations: true } },
             size: true,
@@ -148,10 +165,20 @@ export class ProductsService {
   }
 
   async update(id: string, dto: UpdateProductDto, locale: SupportedLocale) {
-    const existing = await this.prisma.product.findUnique({ where: { id } });
+    const existing = await this.prisma.product.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException(
+        locale === 'en' ? 'Product not found.' : 'Không tìm thấy sản phẩm.',
+      );
     }
+
+    await this.validateUniqueConstraints(
+      dto.variants ?? [],
+      locale,
+      id,
+    );
 
     const updated = await this.prisma.$transaction(async (tx) => {
       if (dto.translations) {
@@ -177,6 +204,24 @@ export class ProductsService {
       }
 
       if (dto.variants) {
+        const incomingKeys = new Set(
+          dto.variants.map((v) => `${v.colorId}:${v.sizeId}`),
+        );
+        const existingVariants = await tx.productVariant.findMany({
+          where: { productId: id },
+          select: { id: true, colorId: true, sizeId: true },
+        });
+        const removedIds = existingVariants
+          .filter((ev) => !incomingKeys.has(`${ev.colorId}:${ev.sizeId}`))
+          .map((ev) => ev.id);
+
+        if (removedIds.length > 0) {
+          await tx.productVariant.updateMany({
+            where: { id: { in: removedIds } },
+            data: { isActive: false },
+          });
+        }
+
         for (const v of dto.variants) {
           await tx.productVariant.upsert({
             where: {
@@ -228,11 +273,14 @@ export class ProductsService {
           basePrice: dto.basePrice,
           status: dto.status,
           categoryId: dto.categoryId,
+          materialId: dto.materialId,
         },
         include: {
           translations: true,
           category: { include: { translations: true } },
+          material: { include: { translations: true } },
           variants: {
+            where: { isActive: true },
             include: {
               color: { include: { translations: true } },
               size: true,
@@ -247,38 +295,53 @@ export class ProductsService {
   }
 
   async remove(id: string) {
-    const existing = await this.prisma.product.findUnique({ where: { id } });
+    const existing = await this.prisma.product.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
       throw new NotFoundException('Product not found');
     }
 
-    await this.prisma.product.delete({ where: { id } });
+    await this.prisma.$transaction([
+      this.prisma.product.update({
+        where: { id },
+        data: { deletedAt: new Date(), status: 'ARCHIVED' },
+      }),
+      this.prisma.productVariant.updateMany({
+        where: { productId: id },
+        data: { isActive: false },
+      }),
+    ]);
     return { deleted: true, id };
   }
 
   async findAllVariants(search?: string, locale: SupportedLocale = 'vi') {
     const variants = await this.prisma.productVariant.findMany({
-      where: search
-        ? {
-            OR: [
-              { sku: { contains: search, mode: 'insensitive' } },
-              {
-                product: {
-                  code: { contains: search, mode: 'insensitive' },
+      where: {
+        isActive: true,
+        product: { deletedAt: null },
+        ...(search
+          ? {
+              OR: [
+                { sku: { contains: search, mode: 'insensitive' } },
+                {
+                  product: {
+                    code: { contains: search, mode: 'insensitive' },
+                  },
                 },
-              },
-              {
-                product: {
-                  translations: {
-                    some: {
-                      name: { contains: search, mode: 'insensitive' },
+                {
+                  product: {
+                    translations: {
+                      some: {
+                        name: { contains: search, mode: 'insensitive' },
+                      },
                     },
                   },
                 },
-              },
-            ],
-          }
-        : undefined,
+              ],
+            }
+          : {}),
+      },
       include: {
         product: { include: { translations: true } },
         color: { include: { translations: true } },
@@ -331,6 +394,7 @@ export class ProductsService {
       include: {
         translations: true;
         category: { include: { translations: true } };
+        material: { include: { translations: true } };
         variants: {
           include: {
             color: { include: { translations: true } };
@@ -352,5 +416,41 @@ export class ProductsService {
       localizedName: translation?.name ?? product.code,
       totalStock,
     };
+  }
+
+  private async validateUniqueConstraints(
+    variants: { sku: string }[],
+    locale: SupportedLocale,
+    excludeProductId?: string,
+  ) {
+    const normalizedSkus = variants.map((v) => v.sku.toUpperCase().trim());
+    const seenSkus = new Set<string>();
+    for (const sku of normalizedSkus) {
+      if (seenSkus.has(sku)) {
+        throw new ConflictException(
+          locale === 'en'
+            ? `Duplicate SKU "${sku}" in variant list.`
+            : `Mã SKU "${sku}" bị trùng trong danh sách biến thể.`,
+        );
+      }
+      seenSkus.add(sku);
+    }
+
+    if (normalizedSkus.length > 0) {
+      const existingSku = await this.prisma.productVariant.findFirst({
+        where: {
+          sku: { in: normalizedSkus },
+          ...(excludeProductId ? { productId: { not: excludeProductId } } : {}),
+        },
+        select: { sku: true },
+      });
+      if (existingSku) {
+        throw new ConflictException(
+          locale === 'en'
+            ? `SKU "${existingSku.sku}" already exists on another product.`
+            : `Mã SKU "${existingSku.sku}" đã tồn tại ở sản phẩm khác.`,
+        );
+      }
+    }
   }
 }

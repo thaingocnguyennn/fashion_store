@@ -3,7 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
-import { ROLE_CODES, type SupportedLocale } from '@fashion-store/shared';
+import {
+  EMAIL_REGEX,
+  PHONE_REGEX,
+  ROLE_CODES,
+  type SupportedLocale,
+} from '@fashion-store/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -102,15 +107,13 @@ export function UserFormModal({
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
     const trimmedPhone = phone.trim();
-    const phoneRegex = /^[0-9+\s().-]{8,20}$/;
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (trimmedName.length < 2) {
       setError(t('validationFullName'));
       return;
     }
 
-    if (!editingUser && !emailRegex.test(trimmedEmail)) {
+    if (!editingUser && !EMAIL_REGEX.test(trimmedEmail)) {
       setError(t('validationEmail'));
       return;
     }
@@ -131,7 +134,7 @@ export function UserFormModal({
       return;
     }
 
-    if (trimmedPhone && !phoneRegex.test(trimmedPhone)) {
+    if (trimmedPhone && !PHONE_REGEX.test(trimmedPhone)) {
       setError(t('validationPhoneInvalid'));
       return;
     }
