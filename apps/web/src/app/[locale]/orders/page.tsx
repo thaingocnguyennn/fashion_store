@@ -47,6 +47,9 @@ export default function MyOrdersPage() {
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiClient
@@ -61,6 +64,34 @@ export default function MyOrdersPage() {
       })
       .finally(() => setLoading(false));
   }, [locale, router]);
+
+  const handleCancelOrder = async (orderId: string) => {
+    if (!window.confirm(t('confirmCancel'))) return;
+    setCancellingId(orderId);
+    setError(null);
+    setFeedback(null);
+    try {
+      const updated = await apiClient.patch<OrderRecord>(
+        `/orders/my/${orderId}/cancel`,
+        undefined,
+        locale,
+      );
+      setOrders((prev) =>
+        prev.map((o) => (o.id === updated.id ? updated : o)),
+      );
+      setFeedback(t('cancelledSuccess'));
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : locale === 'vi'
+            ? 'Không thể hủy đơn hàng.'
+            : 'Failed to cancel order.',
+      );
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#F7F5F0] text-[#0E0E0E]">
@@ -85,6 +116,17 @@ export default function MyOrdersPage() {
           <h1 className="font-editorial text-4xl font-normal">{t('title')}</h1>
           <p className="mt-1 text-sm text-[#5C5852]">{t('subtitle')}</p>
         </div>
+
+        {error && (
+          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {error}
+          </div>
+        )}
+        {feedback && (
+          <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+            {feedback}
+          </div>
+        )}
 
         {loading ? (
           <p className="py-12 text-center text-sm text-[#6F6C65]">
@@ -138,14 +180,28 @@ export default function MyOrdersPage() {
                     </div>
                   </div>
 
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs font-medium ${
-                      ORDER_STATUS_BADGE_CLASSES[order.status] ??
-                      'border-slate-200 bg-slate-50 text-slate-700'
-                    }`}
-                  >
-                    {t(`status.${order.status}`)}
-                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                        ORDER_STATUS_BADGE_CLASSES[order.status] ??
+                        'border-slate-200 bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      {t(`status.${order.status}`)}
+                    </span>
+                    {order.status === 'PENDING' && (
+                      <button
+                        type="button"
+                        disabled={cancellingId === order.id}
+                        onClick={() => handleCancelOrder(order.id)}
+                        className="rounded-full border border-rose-300 bg-white px-3 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                      >
+                        {cancellingId === order.id
+                          ? t('cancelling')
+                          : t('cancelOrder')}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="divide-y divide-[#E4E0D8] px-6">

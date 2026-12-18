@@ -17,6 +17,12 @@ interface StoreCategory {
   productCount: number;
 }
 
+interface StoreFiltersResponse {
+  colors: { id: string; code: string; hexCode: string; name: string }[];
+  sizes: { id: string; code: string }[];
+  materials: { id: string; code: string; name: string }[];
+}
+
 interface StoreVariant {
   id: string;
   sku: string;
@@ -69,9 +75,19 @@ export default function StorefrontHomePage() {
   const [authChecked, setAuthChecked] = useState(false);
 
   const [categories, setCategories] = useState<StoreCategory[]>([]);
+  const [filterOptions, setFilterOptions] = useState<StoreFiltersResponse>({
+    colors: [],
+    sizes: [],
+    materials: [],
+  });
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
+  const [selectedMaterialId, setSelectedMaterialId] = useState<string>('');
+  const [selectedColorId, setSelectedColorId] = useState<string>('');
+  const [selectedSizeId, setSelectedSizeId] = useState<string>('');
+  const [priceRange, setPriceRange] = useState<string>('');
+  const [sortBy, setSortBy] = useState<string>('newest');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [activeSwatches, setActiveSwatches] = useState<Record<string, string>>({});
@@ -94,6 +110,13 @@ export default function StorefrontHomePage() {
       .get<StoreCategory[]>('/store/categories', locale)
       .then(setCategories)
       .catch(() => setCategories([]));
+
+    apiClient
+      .get<StoreFiltersResponse>('/store/filters', locale)
+      .then(setFilterOptions)
+      .catch(() =>
+        setFilterOptions({ colors: [], sizes: [], materials: [] }),
+      );
   }, [locale]);
 
   const loadProducts = useCallback(async () => {
@@ -101,6 +124,18 @@ export default function StorefrontHomePage() {
     try {
       const params = new URLSearchParams();
       if (selectedCategoryId) params.set('categoryId', selectedCategoryId);
+      if (selectedMaterialId) params.set('materialId', selectedMaterialId);
+      if (selectedColorId) params.set('colorId', selectedColorId);
+      if (selectedSizeId) params.set('sizeId', selectedSizeId);
+      if (priceRange === 'under500') {
+        params.set('maxPrice', '500000');
+      } else if (priceRange === '500to1m') {
+        params.set('minPrice', '500000');
+        params.set('maxPrice', '1000000');
+      } else if (priceRange === 'over1m') {
+        params.set('minPrice', '1000000');
+      }
+      if (sortBy && sortBy !== 'newest') params.set('sort', sortBy);
       if (debouncedSearch) params.set('search', debouncedSearch);
       const q = params.toString();
       const res = await apiClient.get<{ items: StoreProduct[] }>(
@@ -113,7 +148,16 @@ export default function StorefrontHomePage() {
     } finally {
       setLoadingProducts(false);
     }
-  }, [locale, selectedCategoryId, debouncedSearch]);
+  }, [
+    locale,
+    selectedCategoryId,
+    selectedMaterialId,
+    selectedColorId,
+    selectedSizeId,
+    priceRange,
+    sortBy,
+    debouncedSearch,
+  ]);
 
   useEffect(() => {
     loadProducts();
@@ -361,6 +405,98 @@ export default function StorefrontHomePage() {
                 {cat.name} ({cat.productCount})
               </button>
             ))}
+        </div>
+
+        {/* Advanced Filters & Sorting */}
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-b border-[#E4E0D8] pb-5">
+          <select
+            value={selectedMaterialId}
+            onChange={(e) => setSelectedMaterialId(e.target.value)}
+            aria-label={t('filterMaterial')}
+            className="h-9 rounded-full border border-[#D8D3C8] bg-white/75 px-3.5 text-xs text-[#0E0E0E] focus:border-[#0E0E0E] focus:outline-none"
+          >
+            <option value="">{t('allMaterials')}</option>
+            {filterOptions.materials.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedColorId}
+            onChange={(e) => setSelectedColorId(e.target.value)}
+            aria-label={t('filterColor')}
+            className="h-9 rounded-full border border-[#D8D3C8] bg-white/75 px-3.5 text-xs text-[#0E0E0E] focus:border-[#0E0E0E] focus:outline-none"
+          >
+            <option value="">{t('allColors')}</option>
+            {filterOptions.colors.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedSizeId}
+            onChange={(e) => setSelectedSizeId(e.target.value)}
+            aria-label={t('filterSize')}
+            className="h-9 rounded-full border border-[#D8D3C8] bg-white/75 px-3.5 text-xs text-[#0E0E0E] focus:border-[#0E0E0E] focus:outline-none"
+          >
+            <option value="">{t('allSizes')}</option>
+            {filterOptions.sizes.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.code}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={priceRange}
+            onChange={(e) => setPriceRange(e.target.value)}
+            aria-label={t('priceRange')}
+            className="h-9 rounded-full border border-[#D8D3C8] bg-white/75 px-3.5 text-xs text-[#0E0E0E] focus:border-[#0E0E0E] focus:outline-none"
+          >
+            <option value="">{t('allPrices')}</option>
+            <option value="under500">{t('priceUnder500')}</option>
+            <option value="500to1m">{t('price500to1m')}</option>
+            <option value="over1m">{t('priceOver1m')}</option>
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label={t('sortBy')}
+            className="h-9 rounded-full border border-[#D8D3C8] bg-white/75 px-3.5 text-xs font-medium text-[#0E0E0E] focus:border-[#0E0E0E] focus:outline-none sm:ml-auto"
+          >
+            <option value="newest">{t('sortNewest')}</option>
+            <option value="price_asc">{t('sortPriceAsc')}</option>
+            <option value="price_desc">{t('sortPriceDesc')}</option>
+          </select>
+
+          {(selectedCategoryId ||
+            selectedMaterialId ||
+            selectedColorId ||
+            selectedSizeId ||
+            priceRange ||
+            sortBy !== 'newest' ||
+            searchInput) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategoryId('');
+                setSelectedMaterialId('');
+                setSelectedColorId('');
+                setSelectedSizeId('');
+                setPriceRange('');
+                setSortBy('newest');
+                setSearchInput('');
+              }}
+              className="h-9 rounded-full border border-[#0E0E0E] px-3.5 text-xs font-medium text-[#0E0E0E] transition-colors hover:bg-[#0E0E0E] hover:text-[#F7F5F0]"
+            >
+              {t('resetFilters')}
+            </button>
+          )}
         </div>
 
         {/* Product Grid */}

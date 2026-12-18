@@ -3,8 +3,16 @@ import type { Prisma } from '@prisma/client';
 import type { SupportedLocale } from '@fashion-store/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
+export type StoreSortOption = 'newest' | 'price_asc' | 'price_desc';
+
 export interface StoreProductsQuery {
   categoryId?: string;
+  materialId?: string;
+  colorId?: string;
+  sizeId?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: StoreSortOption;
   search?: string;
   page?: number;
   limit?: number;
@@ -42,16 +50,98 @@ export class StoreService {
     });
   }
 
+  async getFilters(locale: SupportedLocale) {
+    const [colors, sizes, materials] = await Promise.all([
+      this.prisma.color.findMany({
+        where: {
+          variants: {
+            some: {
+              isActive: true,
+              product: { status: 'ACTIVE', deletedAt: null },
+            },
+          },
+        },
+        include: { translations: true },
+        orderBy: { code: 'asc' },
+      }),
+      this.prisma.size.findMany({
+        where: {
+          variants: {
+            some: {
+              isActive: true,
+              product: { status: 'ACTIVE', deletedAt: null },
+            },
+          },
+        },
+        orderBy: { sortOrder: 'asc' },
+      }),
+      this.prisma.material.findMany({
+        where: {
+          products: { some: { status: 'ACTIVE', deletedAt: null } },
+        },
+        include: { translations: true },
+        orderBy: { code: 'asc' },
+      }),
+    ]);
+
+    return {
+      colors: colors.map((c) => {
+        const tr =
+          c.translations.find((t) => t.locale === locale) ?? c.translations[0];
+        return {
+          id: c.id,
+          code: c.code,
+          hexCode: c.hexCode,
+          name: tr?.name ?? c.code,
+        };
+      }),
+      sizes: sizes.map((s) => ({
+        id: s.id,
+        code: s.code,
+      })),
+      materials: materials.map((m) => {
+        const tr =
+          m.translations.find((t) => t.locale === locale) ?? m.translations[0];
+        return {
+          id: m.id,
+          code: m.code,
+          name: tr?.name ?? m.code,
+        };
+      }),
+    };
+  }
+
   async getProducts(query: StoreProductsQuery, locale: SupportedLocale) {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(48, Math.max(1, Number(query.limit) || 24));
     const skip = (page - 1) * limit;
     const search = query.search?.trim();
 
+    const priceFilter: Prisma.DecimalFilter = {};
+    if (query.minPrice !== undefined && !Number.isNaN(query.minPrice)) {
+      priceFilter.gte = query.minPrice;
+    }
+    if (query.maxPrice !== undefined && !Number.isNaN(query.maxPrice)) {
+      priceFilter.lte = query.maxPrice;
+    }
+
     const where: Prisma.ProductWhereInput = {
       status: 'ACTIVE',
       deletedAt: null,
       ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+      ...(query.materialId ? { materialId: query.materialId } : {}),
+      ...(Object.keys(priceFilter).length > 0 ? { basePrice: priceFilter } : {}),
+      ...(query.colorId || query.sizeId
+        ? {
+            variants: {
+              some: {
+                isActive: true,
+                ...(query.colorId ? { colorId: query.colorId } : {}),
+                ...(query.sizeId ? { sizeId: query.sizeId } : {}),
+              },
+            },
+          }
+        : {}),
       ...(search
         ? {
             OR: [
@@ -68,12 +158,19 @@ export class StoreService {
         : {}),
     };
 
+    const orderBy: Prisma.ProductOrderByWithRelationInput =
+      query.sort === 'price_asc'
+        ? { basePrice: 'asc' }
+        : query.sort === 'price_desc'
+          ? { basePrice: 'desc' }
+          : { createdAt: 'desc' };
+
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         include: {
           translations: true,
           category: { include: { translations: true } },

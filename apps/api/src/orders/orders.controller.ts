@@ -1,13 +1,18 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   Patch,
   Post,
   Query,
 } from '@nestjs/common';
-import { PERMISSIONS, type SupportedLocale } from '@fashion-store/shared';
+import {
+  PERMISSIONS,
+  ROLE_CODES,
+  type SupportedLocale,
+} from '@fashion-store/shared';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { OptionalAuth } from '../auth/decorators/optional-auth.decorator';
 import { RequirePermissions } from '../auth/decorators/require-permissions.decorator';
@@ -46,6 +51,26 @@ export class OrdersController {
     @CurrentLocale() locale: SupportedLocale,
   ) {
     return this.ordersService.findMyOrderById(user.id, id, locale);
+  }
+
+  @Patch('my/:id/cancel')
+  cancelMyOrder(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @CurrentLocale() locale: SupportedLocale,
+  ) {
+    return this.ordersService.cancelMyOrder(user.id, id, locale);
+  }
+
+  @Get('admin/stats')
+  getAdminStats(
+    @CurrentUser() user: AuthUser,
+    @CurrentLocale() locale: SupportedLocale,
+  ) {
+    if (user.roleCode === ROLE_CODES.CUSTOMER) {
+      throw new ForbiddenException('Admin access required.');
+    }
+    return this.ordersService.getAdminStats(locale);
   }
 
   @RequirePermissions(PERMISSIONS.ORDER_READ)

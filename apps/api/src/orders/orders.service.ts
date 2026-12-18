@@ -302,4 +302,150 @@ export class OrdersService {
       });
     });
   }
+
+  async cancelMyOrder(
+    userId: string,
+    id: string,
+    locale: SupportedLocale,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.order.findFirst({
+        where: { id, userId },
+        include: { items: true },
+      });
+
+      if (!existing) {
+        throw new NotFoundException(
+          locale === 'vi' ? 'Không tìm thấy đơn hàng.' : 'Order not found.',
+        );
+      }
+
+      if (existing.status !== OrderStatus.PENDING) {
+        throw new BadRequestException(
+          locale === 'vi'
+            ? 'Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận.'
+            : 'Only pending orders can be cancelled.',
+        );
+      }
+
+      for (const item of existing.items) {
+        await tx.productVariant.update({
+          where: { id: item.variantId },
+          data: { stock: { increment: item.quantity } },
+        });
+      }
+
+      return tx.order.update({
+        where: { id },
+        data: { status: OrderStatus.CANCELLED },
+        include: { items: true },
+      });
+    });
+  }
+
+  async getAdminStats(locale: SupportedLocale) {
+    const [
+      activeProductsCount,
+      variantAgg,
+      orderGroups,
+      lowStockVariants,
+      recentOrders,
+    ] = await Promise.all([
+      this.prisma.product.count({
+        where: { status: 'ACTIVE', deletedAt: null },
+      }),
+      this.prisma.productVariant.aggregate({
+        where: { isActive: true, product: { deletedAt: null } },
+        _count: { _all: true },
+        _sum: { stock: true },
+      }),
+      this.prisma.order.groupBy({
+        by: ['status'],
+        _count: { _all: true },
+        _sum: { totalAmount: true },
+      }),
+      this.prisma.productVariant.findMany({
+        where: {
+          isActive: true,
+          stock: { lte: 5 },
+          product: { deletedAt: null, status: 'ACTIVE' },
+        },
+        include: {
+          product: { include: { translations: true } },
+          color: { include: { translations: true } },
+          size: true,
+        },
+        orderBy: [{ stock: 'asc' }, { updatedAt: 'desc' }],
+        take: 8,
+      }),
+      this.prisma.order.findMany({
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          orderNumber: true,
+          customerName: true,
+          status: true,
+          totalAmount: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
+    const statusCounts: Record<OrderStatus, number> = {
+      PENDING: 0,
+      CONFIRMED: 0,
+      SHIPPING: 0,
+      COMPLETED: 0,
+      CANCELLED: 0,
+    };
+
+    let totalOrders = 0;
+    let completedRevenue = 0;
+    let pipelineRevenue = 0;
+
+    for (const grp of orderGroups) {
+      const count = grp._count._all;
+      const amount = Number(grp._sum.totalAmount ?? 0);
+      statusCounts[grp.status] = count;
+      totalOrders += count;
+      if (grp.status === OrderStatus.COMPLETED) {
+        completedRevenue += amount;
+      }
+      if (grp.status !== OrderStatus.CANCELLED) {
+        pipelineRevenue += amount;
+      }
+    }
+
+    return {
+      overview: {
+        activeProducts: activeProductsCount,
+        totalVariants: variantAgg._count._all,
+        totalStock: variantAgg._sum.stock ?? 0,
+        totalOrders,
+        completedRevenue,
+        pipelineRevenue,
+      },
+      statusCounts,
+      lowStockVariants: lowStockVariants.map((v) => {
+        const pTr =
+          v.product.translations.find((t) => t.locale === locale) ??
+          v.product.translations[0];
+        const cTr =
+          v.color.translations.find((t) => t.locale === locale) ??
+          v.color.translations[0];
+        return {
+          id: v.id,
+          productId: v.productId,
+          productName: pTr?.name ?? v.product.code,
+          sku: v.sku,
+          colorName: cTr?.name ?? v.color.code,
+          colorHex: v.color.hexCode,
+          sizeCode: v.size.code,
+          stock: v.stock,
+        };
+      }),
+      recentOrders,
+    };
+  }
 }
