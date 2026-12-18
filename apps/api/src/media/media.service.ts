@@ -6,14 +6,38 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { mkdir, writeFile } from 'fs/promises';
-import { extname, join } from 'path';
+import { join } from 'path';
 
-const ALLOWED_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-]);
+const MIME_EXT_MAP: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/avif': '.avif',
+};
+
+function hasValidImageMagicBytes(mime: string, buf: Buffer): boolean {
+  if (!buf || buf.length < 12) return false;
+  switch (mime) {
+    case 'image/jpeg':
+      return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    case 'image/png':
+      return (
+        buf[0] === 0x89 &&
+        buf[1] === 0x50 &&
+        buf[2] === 0x4e &&
+        buf[3] === 0x47
+      );
+    case 'image/webp':
+      return (
+        buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        buf.subarray(8, 12).toString('ascii') === 'WEBP'
+      );
+    case 'image/avif':
+      return buf.subarray(4, 8).toString('ascii') === 'ftyp';
+    default:
+      return false;
+  }
+}
 
 @Injectable()
 export class MediaService {
@@ -24,13 +48,13 @@ export class MediaService {
       throw new BadRequestException('No file provided');
     }
 
-    if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
+    const ext = MIME_EXT_MAP[file.mimetype];
+    if (!ext || !hasValidImageMagicBytes(file.mimetype, file.buffer)) {
       throw new BadRequestException(
-        'Unsupported image type. Allowed: jpg, png, webp, avif',
+        'Unsupported or invalid image file. Allowed: jpg, png, webp, avif',
       );
     }
 
-    const ext = extname(file.originalname) || '.jpg';
     const fileName = `${Date.now()}-${randomUUID()}${ext}`;
 
     const supabaseUrl = this.configService.get<string>('SUPABASE_URL');

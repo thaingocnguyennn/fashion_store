@@ -11,6 +11,8 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import * as crypto from 'crypto';
 import type { Request, Response } from 'express';
 import { ROLE_CODES, type SupportedLocale } from '@fashion-store/shared';
 import { CurrentLocale } from '../common/decorators/current-locale.decorator';
@@ -28,6 +30,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -46,6 +49,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(
@@ -118,6 +122,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   forgotPassword(
@@ -128,6 +133,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   resetPassword(
@@ -159,9 +165,11 @@ export class AuthController {
     }
 
     const callbackUrl = this.getGoogleCallbackUrl(req);
-    const state = Buffer.from(JSON.stringify({ locale, target })).toString(
-      'base64url',
-    );
+    const state = this.signOAuthState({
+      locale,
+      target,
+      exp: Date.now() + 10 * 60 * 1000,
+    });
 
     const params = new URLSearchParams({
       client_id: clientId,
@@ -188,23 +196,21 @@ export class AuthController {
   ) {
     let locale: SupportedLocale = 'vi';
     let target: 'admin' | 'store' = 'store';
+    let isValidState = false;
 
     if (stateParam) {
-      try {
-        const parsed = JSON.parse(
-          Buffer.from(stateParam, 'base64url').toString('utf8'),
-        ) as { locale?: string; target?: string };
-        if (parsed.locale === 'en') locale = 'en';
-        if (parsed.target === 'admin') target = 'admin';
-      } catch {
-        // fallback to default state
+      const verified = this.verifyOAuthState(stateParam);
+      if (verified) {
+        isValidState = true;
+        if (verified.locale === 'en') locale = 'en';
+        if (verified.target === 'admin') target = 'admin';
       }
     }
 
     const frontendBase = this.getFrontendBaseUrl();
     const loginPath = target === 'admin' ? 'admin/login' : 'login';
 
-    if (oauthError || !code) {
+    if (oauthError || !code || !isValidState) {
       return res.redirect(
         `${frontendBase}/${locale}/${loginPath}?error=google_failed`,
       );
@@ -300,6 +306,57 @@ export class AuthController {
       return res.redirect(
         `${frontendBase}/${locale}/${loginPath}?error=google_failed`,
       );
+    }
+  }
+
+  private getOAuthStateSecret(): string {
+    return (
+      process.env.JWT_ACCESS_SECRET?.trim() ||
+      'fashion-store-dev-oauth-state-secret'
+    );
+  }
+
+  private signOAuthState(payload: {
+    locale: SupportedLocale;
+    target: 'admin' | 'store';
+    exp: number;
+  }): string {
+    const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    const sig = crypto
+      .createHmac('sha256', this.getOAuthStateSecret())
+      .update(encoded)
+      .digest('base64url');
+    return `${encoded}.${sig}`;
+  }
+
+  private verifyOAuthState(
+    state: string,
+  ): { locale: string; target: string; exp: number } | null {
+    const parts = state.split('.');
+    if (parts.length !== 2) return null;
+    const [encoded, sig] = parts;
+    const expectedSig = crypto
+      .createHmac('sha256', this.getOAuthStateSecret())
+      .update(encoded)
+      .digest('base64url');
+
+    const sigBuf = Buffer.from(sig);
+    const expectedBuf = Buffer.from(expectedSig);
+    if (
+      sigBuf.length !== expectedBuf.length ||
+      !crypto.timingSafeEqual(sigBuf, expectedBuf)
+    ) {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(
+        Buffer.from(encoded, 'base64url').toString('utf8'),
+      ) as { locale: string; target: string; exp: number };
+      if (!parsed.exp || parsed.exp < Date.now()) return null;
+      return parsed;
+    } catch {
+      return null;
     }
   }
 

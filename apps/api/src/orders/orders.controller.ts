@@ -8,6 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   PERMISSIONS,
   ROLE_CODES,
@@ -30,6 +31,7 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @OptionalAuth()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post()
   create(
     @Body() dto: CreateOrderDto,
