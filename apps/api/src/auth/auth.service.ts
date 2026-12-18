@@ -58,6 +58,14 @@ export class AuthService {
       );
     }
 
+    if (!user.passwordHash) {
+      throw new UnauthorizedException(
+        locale === 'en'
+          ? 'This account uses Google Sign-In. Please sign in with Google or use Forgot Password to set a password.'
+          : 'Tài khoản này đăng nhập bằng Google. Vui lòng chọn Đăng nhập với Google hoặc dùng Quên mật khẩu để tạo mật khẩu.',
+      );
+    }
+
     const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedException(
@@ -215,6 +223,14 @@ export class AuthService {
       throw new NotFoundException('User not found');
     }
 
+    if (!user.passwordHash) {
+      throw new BadRequestException(
+        locale === 'en'
+          ? 'This account was created with Google. Please use Forgot Password to set a password.'
+          : 'Tài khoản này được tạo qua Google. Vui lòng dùng tính năng Quên mật khẩu để đặt mật khẩu mới.',
+      );
+    }
+
     const isCurrentValid = await bcrypt.compare(
       dto.currentPassword,
       user.passwordHash,
@@ -354,6 +370,113 @@ export class AuthService {
         locale === 'en'
           ? 'Your password has been reset successfully. You can now sign in.'
           : 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập ngay bây giờ.',
+    };
+  }
+
+  async loginWithGoogle(
+    params: { googleId: string; email: string; fullName: string },
+    locale: SupportedLocale = 'vi',
+  ) {
+    const email = params.email.toLowerCase().trim();
+    const roleInclude = {
+      role: {
+        include: {
+          permissions: {
+            include: { permission: true },
+          },
+        },
+      },
+    } as const;
+
+    let user = await this.prisma.user.findUnique({
+      where: { googleId: params.googleId },
+      include: roleInclude,
+    });
+
+    if (user) {
+      if (!user.isActive) {
+        throw new ForbiddenException(
+          locale === 'en'
+            ? 'Your account has been disabled.'
+            : 'Tài khoản của bạn đã bị khóa.',
+        );
+      }
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { lastLoginAt: new Date() },
+        include: roleInclude,
+      });
+    } else {
+      const existingByEmail = await this.prisma.user.findUnique({
+        where: { email },
+        include: roleInclude,
+      });
+
+      if (existingByEmail) {
+        if (!existingByEmail.isActive) {
+          throw new ForbiddenException(
+            locale === 'en'
+              ? 'Your account has been disabled.'
+              : 'Tài khoản của bạn đã bị khóa.',
+          );
+        }
+
+        // Link existing email/password account with this Google account
+        user = await this.prisma.user.update({
+          where: { id: existingByEmail.id },
+          data: {
+            googleId: params.googleId,
+            lastLoginAt: new Date(),
+          },
+          include: roleInclude,
+        });
+      } else {
+        const customerRole = await this.prisma.role.upsert({
+          where: { code: ROLE_CODES.CUSTOMER },
+          update: {},
+          create: {
+            code: ROLE_CODES.CUSTOMER,
+            name: 'Customer',
+            description: 'Storefront customer account',
+          },
+        });
+
+        user = await this.prisma.user.create({
+          data: {
+            email,
+            googleId: params.googleId,
+            passwordHash: null,
+            fullName: params.fullName.trim() || email.split('@')[0],
+            roleId: customerRole.id,
+            isActive: true,
+            lastLoginAt: new Date(),
+          },
+          include: roleInclude,
+        });
+      }
+    }
+
+    const permissions = user.role.permissions.map(
+      (rp) => rp.permission.code as PermissionCode,
+    );
+
+    const authUser: AuthUser = {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      roleCode: user.role.code as AuthUser['roleCode'],
+      permissions,
+    };
+
+    const tokens = await this.issueTokens({
+      sub: user.id,
+      email: user.email,
+      roleCode: user.role.code,
+    });
+
+    return {
+      user: authUser,
+      ...tokens,
     };
   }
 

@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { ROLE_CODES, type SupportedLocale } from '@fashion-store/shared';
+import { GoogleSignInButton } from '@/components/google-signin-button';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,6 +28,19 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('error');
+    if (
+      code === 'google_not_configured' ||
+      code === 'google_failed' ||
+      code === 'email_not_verified' ||
+      code === 'account_locked' ||
+      code === 'admin_only'
+    ) {
+      setError(t(`googleErrors.${code}`));
+    }
+  }, [t]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,6 +128,8 @@ export default function AdminLoginPage() {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? t('signingIn') : t('signIn')}
             </Button>
+
+            <GoogleSignInButton locale={locale} target="admin" />
           </form>
         </CardContent>
       </Card>

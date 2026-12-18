@@ -42,10 +42,11 @@ enum PaymentMethod {
 // ==========================================
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  fullName     String
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  googleId            String?              @unique
+  passwordHash        String?
+  fullName            String
   gender       Gender?
   phone        String?
   dateOfBirth  DateTime? @db.Date

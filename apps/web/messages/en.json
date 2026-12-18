@@ -143,7 +143,16 @@
     "resetting": "Updating...",
     "resetInvalidToken": "The password reset link is missing or invalid.",
     "goToCustomerLogin": "Customer Sign In",
-    "goToAdminLogin": "Admin Sign In"
+    "goToAdminLogin": "Admin Sign In",
+    "continueWithGoogle": "Continue with Google",
+    "orDivider": "or",
+    "googleErrors": {
+      "google_not_configured": "Google Sign-In is not configured on the server.",
+      "google_failed": "Google Sign-In failed or was cancelled. Please try again.",
+      "email_not_verified": "Your Google email address is not verified.",
+      "account_locked": "Your account has been disabled. Please contact an administrator.",
+      "admin_only": "Customer accounts cannot access the admin portal."
+    }
   },
   "admin": {
     "nav": {

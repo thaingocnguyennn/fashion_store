@@ -1,16 +1,18 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
   Patch,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import type { SupportedLocale } from '@fashion-store/shared';
+import { ROLE_CODES, type SupportedLocale } from '@fashion-store/shared';
 import { CurrentLocale } from '../common/decorators/current-locale.decorator';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -133,6 +135,191 @@ export class AuthController {
     @CurrentLocale() locale: SupportedLocale,
   ) {
     return this.authService.resetPassword(dto, locale);
+  }
+
+  @Public()
+  @Get('google')
+  googleAuth(
+    @Query('locale') localeParam: string | undefined,
+    @Query('target') targetParam: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const locale: SupportedLocale = localeParam === 'en' ? 'en' : 'vi';
+    const target = targetParam === 'admin' ? 'admin' : 'store';
+    const frontendBase = this.getFrontendBaseUrl();
+    const loginPath = target === 'admin' ? 'admin/login' : 'login';
+
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+    if (!clientId || !clientSecret) {
+      return res.redirect(
+        `${frontendBase}/${locale}/${loginPath}?error=google_not_configured`,
+      );
+    }
+
+    const callbackUrl = this.getGoogleCallbackUrl(req);
+    const state = Buffer.from(JSON.stringify({ locale, target })).toString(
+      'base64url',
+    );
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: callbackUrl,
+      response_type: 'code',
+      scope: 'openid email profile',
+      state,
+      prompt: 'select_account',
+    });
+
+    return res.redirect(
+      `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+    );
+  }
+
+  @Public()
+  @Get('google/callback')
+  async googleAuthCallback(
+    @Query('code') code: string | undefined,
+    @Query('state') stateParam: string | undefined,
+    @Query('error') oauthError: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    let locale: SupportedLocale = 'vi';
+    let target: 'admin' | 'store' = 'store';
+
+    if (stateParam) {
+      try {
+        const parsed = JSON.parse(
+          Buffer.from(stateParam, 'base64url').toString('utf8'),
+        ) as { locale?: string; target?: string };
+        if (parsed.locale === 'en') locale = 'en';
+        if (parsed.target === 'admin') target = 'admin';
+      } catch {
+        // fallback to default state
+      }
+    }
+
+    const frontendBase = this.getFrontendBaseUrl();
+    const loginPath = target === 'admin' ? 'admin/login' : 'login';
+
+    if (oauthError || !code) {
+      return res.redirect(
+        `${frontendBase}/${locale}/${loginPath}?error=google_failed`,
+      );
+    }
+
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+    if (!clientId || !clientSecret) {
+      return res.redirect(
+        `${frontendBase}/${locale}/${loginPath}?error=google_not_configured`,
+      );
+    }
+
+    try {
+      const callbackUrl = this.getGoogleCallbackUrl(req);
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: callbackUrl,
+          grant_type: 'authorization_code',
+        }),
+      });
+
+      if (!tokenRes.ok) {
+        return res.redirect(
+          `${frontendBase}/${locale}/${loginPath}?error=google_failed`,
+        );
+      }
+
+      const tokenData = (await tokenRes.json()) as { access_token?: string };
+      if (!tokenData.access_token) {
+        return res.redirect(
+          `${frontendBase}/${locale}/${loginPath}?error=google_failed`,
+        );
+      }
+
+      const profileRes = await fetch(
+        'https://openidconnect.googleapis.com/v1/userinfo',
+        {
+          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        },
+      );
+
+      if (!profileRes.ok) {
+        return res.redirect(
+          `${frontendBase}/${locale}/${loginPath}?error=google_failed`,
+        );
+      }
+
+      const profile = (await profileRes.json()) as {
+        sub?: string;
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+      };
+
+      if (!profile.sub || !profile.email || !profile.email_verified) {
+        return res.redirect(
+          `${frontendBase}/${locale}/${loginPath}?error=email_not_verified`,
+        );
+      }
+
+      const { user, accessToken, refreshToken } =
+        await this.authService.loginWithGoogle(
+          {
+            googleId: profile.sub,
+            email: profile.email,
+            fullName: profile.name || profile.email.split('@')[0],
+          },
+          locale,
+        );
+
+      if (target === 'admin' && user.roleCode === ROLE_CODES.CUSTOMER) {
+        return res.redirect(
+          `${frontendBase}/${locale}/admin/login?error=admin_only`,
+        );
+      }
+
+      this.setAuthCookies(res, accessToken, refreshToken);
+      return res.redirect(
+        `${frontendBase}/${locale}${target === 'admin' ? '/admin' : ''}`,
+      );
+    } catch (err) {
+      if (err instanceof ForbiddenException) {
+        return res.redirect(
+          `${frontendBase}/${locale}/${loginPath}?error=account_locked`,
+        );
+      }
+      return res.redirect(
+        `${frontendBase}/${locale}/${loginPath}?error=google_failed`,
+      );
+    }
+  }
+
+  private getFrontendBaseUrl(): string {
+    const raw =
+      process.env.FRONTEND_URL?.trim() ||
+      process.env.CORS_ORIGIN?.split(',')[0]?.trim() ||
+      'http://localhost:3000';
+    return raw.replace(/\/$/, '');
+  }
+
+  private getGoogleCallbackUrl(req: Request): string {
+    const explicit = process.env.GOOGLE_CALLBACK_URL?.trim();
+    if (explicit) return explicit;
+    const forwardedProto = req.headers['x-forwarded-proto'];
+    const proto = Array.isArray(forwardedProto)
+      ? forwardedProto[0]
+      : forwardedProto?.split(',')[0] || req.protocol || 'http';
+    const host = req.get('host') || 'localhost:4000';
+    return `${proto}://${host}/api/auth/google/callback`;
   }
 
   private setAuthCookies(

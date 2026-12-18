@@ -10,6 +10,7 @@ import {
   type SupportedLocale,
 } from '@fashion-store/shared';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { GoogleSignInButton } from '@/components/google-signin-button';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -189,6 +190,8 @@ export default function CustomerRegisterPage() {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? t('signingUp') : t('signUp')}
             </Button>
+
+            <GoogleSignInButton locale={locale} target="store" />
 
             <p className="text-center text-sm text-neutral-500">
               {t('hasAccount')}{' '}

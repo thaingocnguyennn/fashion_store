@@ -143,7 +143,16 @@
     "resetting": "Đang cập nhật...",
     "resetInvalidToken": "Liên kết đặt lại mật khẩu thiếu hoặc không hợp lệ.",
     "goToCustomerLogin": "Đăng nhập Khách hàng",
-    "goToAdminLogin": "Đăng nhập Quản trị"
+    "goToAdminLogin": "Đăng nhập Quản trị",
+    "continueWithGoogle": "Tiếp tục với Google",
+    "orDivider": "hoặc",
+    "googleErrors": {
+      "google_not_configured": "Đăng nhập Google chưa được cấu hình trên máy chủ.",
+      "google_failed": "Đăng nhập Google thất bại hoặc đã bị hủy. Vui lòng thử lại.",
+      "email_not_verified": "Email Google của bạn chưa được xác minh.",
+      "account_locked": "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+      "admin_only": "Tài khoản khách hàng không có quyền truy cập trang quản trị."
+    }
   },
   "admin": {
     "nav": {
