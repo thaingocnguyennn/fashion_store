@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Minus, Plus, ShoppingBag } from 'lucide-react';
 import type { SupportedLocale } from '@fashion-store/shared';
+import { CartButton } from '@/components/cart-button';
+import { useCart } from '@/components/cart-context';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { apiClient } from '@/lib/api';
 
@@ -54,13 +56,16 @@ function formatPrice(amount: string | number, locale: SupportedLocale) {
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const t = useTranslations('storefront');
+  const tCart = useTranslations('cart');
   const tCommon = useTranslations('common');
   const locale = useLocale() as SupportedLocale;
+  const { addItem } = useCart();
 
   const [product, setProduct] = useState<StoreProductDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedColorId, setSelectedColorId] = useState<string>('');
   const [selectedSizeId, setSelectedSizeId] = useState<string>('');
+  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     setLoading(true);
@@ -132,7 +137,10 @@ export default function ProductDetailPage() {
             <ArrowLeft className="h-4 w-4" />
             {t('backToCollection')}
           </Link>
-          <LanguageSwitcher />
+          <div className="flex items-center gap-2.5">
+            <LanguageSwitcher />
+            <CartButton />
+          </div>
         </div>
       </header>
 
@@ -252,6 +260,74 @@ export default function ProductDetailPage() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Add to Bag */}
+            <div className="space-y-3 border-t border-[#E4E0D8] pt-6">
+              <div className="flex items-center gap-3">
+                <div className="inline-flex h-12 items-center rounded-full border border-[#D8D3C8] bg-white">
+                  <button
+                    type="button"
+                    disabled={!activeVariant || activeVariant.stock <= 0 || quantity <= 1}
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="h-full px-4 text-[#0E0E0E] hover:bg-[#EFECE5] disabled:opacity-40 rounded-l-full"
+                    aria-label="Decrease quantity"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="w-10 text-center font-mono-tech text-sm font-medium">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={
+                      !activeVariant ||
+                      activeVariant.stock <= 0 ||
+                      quantity >= activeVariant.stock
+                    }
+                    onClick={() =>
+                      setQuantity((q) =>
+                        Math.min(activeVariant?.stock ?? 1, q + 1),
+                      )
+                    }
+                    className="h-full px-4 text-[#0E0E0E] hover:bg-[#EFECE5] disabled:opacity-40 rounded-r-full"
+                    aria-label="Increase quantity"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!activeVariant || activeVariant.stock <= 0}
+                  onClick={() => {
+                    if (!activeVariant) return;
+                    addItem(
+                      {
+                        variantId: activeVariant.id,
+                        productId: product.id,
+                        productName: product.name,
+                        sku: activeVariant.sku,
+                        colorName: activeVariant.color.name,
+                        colorHex: activeVariant.color.hexCode,
+                        sizeCode: activeVariant.size.code,
+                        unitPrice: Number(activeVariant.price ?? product.basePrice),
+                        imageUrl:
+                          galleryImages[0]?.url ?? product.images[0]?.url ?? null,
+                        maxStock: activeVariant.stock,
+                      },
+                      quantity,
+                    );
+                    setQuantity(1);
+                  }}
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#0E0E0E] px-6 text-xs font-medium uppercase tracking-[0.18em] text-[#F7F5F0] transition-colors hover:bg-[#2A2A2A] disabled:cursor-not-allowed disabled:bg-[#B5B0A6]"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  {activeVariant && activeVariant.stock > 0
+                    ? tCart('addToCart')
+                    : t('outOfStock')}
+                </button>
               </div>
             </div>
 

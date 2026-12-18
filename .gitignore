@@ -34,3 +34,4 @@ apps/api/prisma/generated/
 apps/api/uploads/
 
 information.md
+DEPLOYMENT.md

@@ -22,6 +22,10 @@ export const PERMISSIONS = {
 
   // Categories, Colors, Sizes
   MASTER_DATA_MANAGE: 'master_data:manage',
+
+  // Orders
+  ORDER_READ: 'order:read',
+  ORDER_MANAGE: 'order:manage',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

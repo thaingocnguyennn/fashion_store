@@ -77,7 +77,7 @@ export class CreateColorDto {
   code!: string;
 
   @IsString()
-  @Matches(/^#[0-9A-Fa-f]{6}$/, { message: 'hexCode must be a valid #RRGGBB hex color' })
+  @Matches(/^#[0-9A-Fa-f]{6}$/, { message: 'validation.hexColorInvalid' })
   hexCode!: string;
 
   @IsArray()
@@ -89,7 +89,7 @@ export class CreateColorDto {
 export class UpdateColorDto {
   @IsOptional()
   @IsString()
-  @Matches(/^#[0-9A-Fa-f]{6}$/, { message: 'hexCode must be a valid #RRGGBB hex color' })
+  @Matches(/^#[0-9A-Fa-f]{6}$/, { message: 'validation.hexColorInvalid' })
   hexCode?: string;
 
   @IsOptional()

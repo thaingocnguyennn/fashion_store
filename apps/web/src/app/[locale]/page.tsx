@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowDownRight, ArrowUpRight, LogOut, Search, User } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, LogOut, Package, Search, User } from 'lucide-react';
 import { ROLE_CODES, type SupportedLocale } from '@fashion-store/shared';
+import { CartButton } from '@/components/cart-button';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import { apiClient, type AuthUser } from '@/lib/api';
@@ -60,6 +61,7 @@ function formatPrice(amount: string | number, locale: SupportedLocale) {
 export default function StorefrontHomePage() {
   const t = useTranslations('storefront');
   const tAuth = useTranslations('auth');
+  const tCart = useTranslations('cart');
   const tCommon = useTranslations('common');
   const locale = useLocale() as SupportedLocale;
 
@@ -152,15 +154,29 @@ export default function StorefrontHomePage() {
             <a href="#philosophy" className="transition-colors hover:text-[#0E0E0E]">
               {t('philosophyIndex')}
             </a>
+            <Link
+              href={`/${locale}/about`}
+              className="transition-colors hover:text-[#0E0E0E]"
+            >
+              {t('aboutNav')}
+            </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <LanguageSwitcher />
+            <CartButton />
             {!authChecked ? null : user ? (
               <div className="flex items-center gap-2">
                 <Link
+                  href={`/${locale}/orders`}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D8D3C8] bg-white/70 px-3 text-xs font-medium text-[#0E0E0E] transition-colors hover:bg-white"
+                >
+                  <Package className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">{tCart('myOrders')}</span>
+                </Link>
+                <Link
                   href={`/${locale}/profile`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D8D3C8] bg-white/70 px-3 py-1.5 text-xs font-medium text-[#0E0E0E] transition-colors hover:bg-white"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D8D3C8] bg-white/70 px-3 text-xs font-medium text-[#0E0E0E] transition-colors hover:bg-white"
                 >
                   <User className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{user.fullName}</span>
@@ -491,7 +507,12 @@ export default function StorefrontHomePage() {
       <footer className="border-t border-[#E4E0D8] px-4 py-8 sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#6F6C65]">
           <span>{t('brandName')}</span>
-          <span>{t('footerTagline')}</span>
+          <div className="flex items-center gap-6">
+            <Link href={`/${locale}/about`} className="hover:text-[#0E0E0E]">
+              {t('aboutNav')}
+            </Link>
+            <span>{t('footerTagline')}</span>
+          </div>
         </div>
       </footer>
     </div>

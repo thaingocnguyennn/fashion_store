@@ -97,6 +97,30 @@ const VALIDATION_MESSAGES: Record<string, Record<SupportedLocale, string>> = {
     vi: 'Vui lòng nhập slug sản phẩm.',
     en: 'Product slug is required.',
   },
+  'validation.customerNameRequired': {
+    vi: 'Vui lòng nhập tên người nhận.',
+    en: 'Recipient name is required.',
+  },
+  'validation.shippingAddressRequired': {
+    vi: 'Vui lòng nhập địa chỉ giao hàng.',
+    en: 'Shipping address is required.',
+  },
+  'validation.orderItemsRequired': {
+    vi: 'Giỏ hàng không được để trống.',
+    en: 'Order must contain at least one item.',
+  },
+  'validation.variantRequired': {
+    vi: 'Biến thể sản phẩm không hợp lệ.',
+    en: 'Product variant is required.',
+  },
+  'validation.quantityMin': {
+    vi: 'Số lượng mỗi sản phẩm phải lớn hơn hoặc bằng 1.',
+    en: 'Item quantity must be at least 1.',
+  },
+  'validation.orderStatusInvalid': {
+    vi: 'Trạng thái đơn hàng không hợp lệ.',
+    en: 'Invalid order status.',
+  },
 };
 
 @Catch(BadRequestException)

@@ -7,6 +7,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
 import { MasterDataModule } from './master-data/master-data.module';
 import { MediaModule } from './media/media.module';
+import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
 import { RolesModule } from './roles/roles.module';
@@ -27,6 +28,7 @@ import { UsersModule } from './users/users.module';
     ProductsModule,
     MediaModule,
     StoreModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [

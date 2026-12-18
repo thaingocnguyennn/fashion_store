@@ -14,6 +14,8 @@ const PERMISSION_DEFINITIONS = [
   { code: PERMISSIONS.PRODUCT_DELETE, module: 'product', description: 'Delete or archive products' },
   { code: PERMISSIONS.INVENTORY_UPDATE, module: 'inventory', description: 'Update variant stock quantities' },
   { code: PERMISSIONS.MASTER_DATA_MANAGE, module: 'master_data', description: 'Manage categories, colors, sizes' },
+  { code: PERMISSIONS.ORDER_READ, module: 'order', description: 'View customer orders' },
+  { code: PERMISSIONS.ORDER_MANAGE, module: 'order', description: 'Update order status and manage orders' },
 ];
 
 const ROLE_DEFINITIONS = [

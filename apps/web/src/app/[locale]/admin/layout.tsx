@@ -15,6 +15,7 @@ import {
   Palette,
   Ruler,
   ShieldCheck,
+  ShoppingCart,
 } from 'lucide-react';
 import {
   PERMISSIONS,
@@ -33,6 +34,7 @@ interface NavItem {
   href: string;
   labelKey:
     | 'dashboard'
+    | 'orders'
     | 'products'
     | 'inventory'
     | 'categories'
@@ -49,6 +51,12 @@ const ADMIN_USER_CACHE_KEY = 'fashion_store_admin_user';
 
 const NAV_ITEMS: NavItem[] = [
   { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard },
+  {
+    href: '/admin/orders',
+    labelKey: 'orders',
+    icon: ShoppingCart,
+    requiredPermission: PERMISSIONS.ORDER_READ,
+  },
   {
     href: '/admin/products',
     labelKey: 'products',

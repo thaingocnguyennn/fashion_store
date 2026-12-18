@@ -7,6 +7,8 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { CartProvider } from '@/components/cart-context';
+import { CartDrawer } from '@/components/cart-drawer';
 import { routing } from '@/i18n/routing';
 import type { SupportedLocale } from '@fashion-store/shared';
 import '../globals.css';
@@ -57,7 +59,10 @@ export default async function LocaleLayout({
     >
       <body className="min-h-screen bg-[#F7F5F0] text-[#0E0E0E] antialiased selection:bg-[#0E0E0E] selection:text-[#F7F5F0]">
         <NextIntlClientProvider messages={messages}>
-          {children}
+          <CartProvider>
+            {children}
+            <CartDrawer />
+          </CartProvider>
         </NextIntlClientProvider>
       </body>
     </html>
